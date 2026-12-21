@@ -111,7 +111,7 @@ export default function App() {
 
       <aside className="panel">
         <header>
-          <h1>Gym-X</h1>
+          <h1>GymMaxing</h1>
           <span className="muted">McFit Roma</span>
         </header>
 
