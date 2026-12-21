@@ -11,6 +11,8 @@ import {
   type RegionId,
 } from './muscles'
 import { DAYS, DAY_LABEL, DEFAULT_PLAN, loadPlan, savePlan, todayId, type DayId } from './plan'
+import { AccountPanel } from './account/AccountPanel'
+import { useSession } from './account/useSession'
 
 const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']
 
@@ -20,6 +22,8 @@ export default function App() {
   const [focus, setFocus] = useState<string | null>(null)
   const [hover, setHover] = useState<HoverInfo>(null)
   const controls = useRef<OrbitControlsImpl>(null)
+  const session = useSession()
+  const [accountOpen, setAccountOpen] = useState(false)
 
   useEffect(() => savePlan(plan), [plan])
   useEffect(() => setFocus(null), [day])
@@ -116,6 +120,24 @@ export default function App() {
             Gym<span>Maxing</span>
           </h1>
           <span className="brand-gym">McFit Roma</span>
+          {session.status !== 'disabled' && (
+            <button
+              className={`account-btn ${session.status === 'signed-in' ? '' : 'signed-out'}`}
+              onClick={() => setAccountOpen(true)}
+              aria-label={session.status === 'signed-in' ? 'Open profile' : 'Sign in'}
+            >
+              {session.status === 'signed-in' ? (
+                <>
+                  <span className="avatar">{(session.user?.name || session.user?.email || '?')[0].toUpperCase()}</span>
+                  Profile
+                </>
+              ) : session.status === 'loading' ? (
+                '…'
+              ) : (
+                'Sign in'
+              )}
+            </button>
+          )}
         </header>
 
         <nav className="days">
@@ -212,6 +234,8 @@ export default function App() {
           Reset week to starter plan
         </button>
       </aside>
+
+      {accountOpen && <AccountPanel session={session} onClose={() => setAccountOpen(false)} />}
     </div>
   )
 }

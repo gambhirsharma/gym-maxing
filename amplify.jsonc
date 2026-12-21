@@ -1,0 +1,20 @@
+{
+  "name": "gym-maxing",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "pnpm install --frozen-lockfile",
+    "build": "pnpm build",
+    "output_directory": "dist"
+  },
+  "backend": {
+    "auth": {
+      "appName": "gym-maxing",
+      "emailAndPassword": {
+        "enabled": true
+      }
+    }
+  }
+}
