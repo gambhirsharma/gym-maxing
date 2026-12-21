@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { Bvh, useGLTF } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
@@ -27,13 +27,15 @@ const isRegion = (name: string): name is RegionId => name in REGION_LABEL
 
 export function Body({
   activation,
+  hovered,
   onHover,
 }: {
   activation: Map<RegionId, Activation>
+  /** Region to highlight (owned by the parent so it clears together with the info card). */
+  hovered: RegionId | null
   onHover: (h: HoverInfo) => void
 }) {
   const { scene } = useGLTF(MODEL_URL)
-  const [hovered, setHovered] = useState<RegionId | null>(null)
 
   // One material per mesh name. Kept pure: React StrictMode runs useMemo twice in dev,
   // so the materials are attached to the meshes in the effect below, not here.
@@ -76,25 +78,20 @@ export function Body({
   const report = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     e.stopPropagation()
     const name = e.object.name
-    if (isRegion(name)) {
-      setHovered(name)
-      onHover({ region: name, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY })
-    } else {
-      setHovered(null)
-      onHover(null)
-    }
+    onHover(isRegion(name) ? { region: name, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } : null)
   }
+
+  // On touch screens a tap selects a muscle; moving the finger rotates the model and
+  // lifting it fires pointer-out, so neither should change the selection.
+  const isTouch = (e: ThreeEvent<PointerEvent>) => e.pointerType === 'touch' || e.pointerType === 'pen'
 
   return (
     <Bvh firstHitOnly>
       <primitive
         object={scene}
-        onPointerMove={report}
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => !isTouch(e) && report(e)}
         onClick={report}
-        onPointerOut={() => {
-          setHovered(null)
-          onHover(null)
-        }}
+        onPointerOut={(e: ThreeEvent<PointerEvent>) => !isTouch(e) && onHover(null)}
       />
     </Bvh>
   )

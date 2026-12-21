@@ -14,12 +14,29 @@ import { DAYS, DAY_LABEL, DEFAULT_PLAN, loadPlan, savePlan, todayId, type DayId 
 
 const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']
 
+/** True when the main input can hover (mouse/trackpad); false on phones and tablets. */
+function useFinePointer() {
+  const query = '(hover: hover) and (pointer: fine)'
+  const [fine, setFine] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const onChange = () => setFine(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return fine
+}
+
+const TOOLTIP_W = 280
+const TOOLTIP_H = 120
+
 export default function App() {
   const [plan, setPlan] = useState(loadPlan)
   const [day, setDay] = useState<DayId>(todayId)
   const [focus, setFocus] = useState<string | null>(null)
   const [hover, setHover] = useState<HoverInfo>(null)
   const controls = useRef<OrbitControlsImpl>(null)
+  const finePointer = useFinePointer()
 
   useEffect(() => savePlan(plan), [plan])
   useEffect(() => setFocus(null), [day])
@@ -51,14 +68,14 @@ export default function App() {
   return (
     <div className="app">
       <section className="viewer">
-        <Canvas shadows camera={{ position: [0, 1.0, 2.9], fov: 38 }} onPointerMissed={() => setHover(null)}>
+        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 1.0, 2.9], fov: 38 }} onPointerMissed={() => setHover(null)}>
           <color attach="background" args={['#0f1218']} />
           <hemisphereLight args={['#dfe7ff', '#1a1d24', 1.1]} />
           <directionalLight position={[2, 4, 3]} intensity={1.7} castShadow />
           <directionalLight position={[-2, 3, -3]} intensity={1.4} />
           <directionalLight position={[-3, 1, 1]} intensity={0.4} color="#9db4ff" />
           <Suspense fallback={null}>
-            <Body activation={shownActivation} onHover={setHover} />
+            <Body activation={shownActivation} hovered={hover?.region ?? null} onHover={setHover} />
           </Suspense>
           <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={3} blur={2.5} far={1} />
           <OrbitControls
@@ -85,13 +102,25 @@ export default function App() {
 
         {focus && (
           <div className="focus-banner">
-            Showing <b>{exName(focus)}</b>
+            <span>
+              Showing <b>{exName(focus)}</b>
+            </span>
             <button onClick={() => setFocus(null)}>Show whole day</button>
           </div>
         )}
 
         {hover && (
-          <div className="tooltip" style={{ left: hover.x + 14, top: hover.y + 14 }}>
+          <div
+            className={finePointer ? 'tooltip floating' : 'tooltip'}
+            style={
+              finePointer
+                ? {
+                    left: Math.min(hover.x + 14, window.innerWidth - TOOLTIP_W - 8),
+                    top: Math.min(hover.y + 14, window.innerHeight - TOOLTIP_H - 8),
+                  }
+                : undefined
+            }
+          >
             <strong>{REGION_LABEL[hover.region]}</strong>
             {hoverAct ? (
               <>
