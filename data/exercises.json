@@ -1,0 +1,769 @@
+{
+  "gym": "McFit Roma",
+  "code_system": {
+    "A": "Chest",
+    "B": "Back",
+    "C": "Shoulders",
+    "D": "Arms (biceps D01-D10, triceps D11-D21)",
+    "E": "Legs",
+    "F": "Core"
+  },
+  "exercises": [
+    {
+      "code": "A01",
+      "name_it": "Vertical Chest Press",
+      "name_en": "Vertical Chest Press",
+      "group": "chest",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front delts",
+        "triceps"
+      ]
+    },
+    {
+      "code": "A02",
+      "name_it": "Butterfly",
+      "name_en": "Pec Deck / Butterfly",
+      "group": "chest",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "chest"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "A03",
+      "name_it": "Dip Machine",
+      "name_en": "Seated Dip Machine",
+      "group": "chest",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "triceps",
+        "lower chest"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "A04",
+      "name_it": "Flessioni sulle braccia",
+      "name_en": "Push-ups",
+      "group": "chest",
+      "equipment": "bodyweight",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "triceps",
+        "front delts"
+      ]
+    },
+    {
+      "code": "A06",
+      "name_it": "Distensioni con manubri su panca piana",
+      "name_en": "Flat Dumbbell Press",
+      "group": "chest",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front delts",
+        "triceps"
+      ]
+    },
+    {
+      "code": "A10",
+      "name_it": "Distensioni con manubri su panca inclinata",
+      "name_en": "Incline Dumbbell Press",
+      "group": "chest",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "upper chest"
+      ],
+      "secondary": [
+        "front delts",
+        "triceps"
+      ]
+    },
+    {
+      "code": "A16",
+      "name_it": "Croci con manubri su panca piana",
+      "name_en": "Flat Dumbbell Fly",
+      "group": "chest",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "chest"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "A18",
+      "name_it": "Panca inclinata con manubri",
+      "name_en": "Incline Dumbbell Fly",
+      "group": "chest",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "upper chest"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "A19",
+      "name_it": "Pull-over con bilanciere",
+      "name_en": "Pullover (lying on bench)",
+      "group": "chest",
+      "equipment": "barbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "lats"
+      ]
+    },
+    {
+      "code": "A20",
+      "name_it": "Dip alle parallele",
+      "name_en": "Parallel Bar Dips",
+      "group": "chest",
+      "equipment": "bodyweight",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "lower chest",
+        "triceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "A21",
+      "name_it": "Cross Over Machine",
+      "name_en": "Cable Crossover",
+      "group": "chest",
+      "equipment": "cable",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "chest"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "B01",
+      "name_it": "Vogatore a tiraggio centrale",
+      "name_en": "Seated Row (close grip)",
+      "group": "back",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "mid back",
+        "lats"
+      ],
+      "secondary": [
+        "biceps"
+      ]
+    },
+    {
+      "code": "B02",
+      "name_it": "Lat Machine",
+      "name_en": "Lat Pulldown",
+      "group": "back",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps"
+      ]
+    },
+    {
+      "code": "B04",
+      "name_it": "Pull Up Machine",
+      "name_en": "Assisted Pull-up",
+      "group": "back",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps"
+      ]
+    },
+    {
+      "code": "B12",
+      "name_it": "Rematore con manubrio",
+      "name_en": "One-arm Dumbbell Row",
+      "group": "back",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "lats",
+        "mid back"
+      ],
+      "secondary": [
+        "biceps"
+      ]
+    },
+    {
+      "code": "B13",
+      "name_it": "Rematore T-bar",
+      "name_en": "T-bar Row",
+      "group": "back",
+      "equipment": "plate_loaded",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "mid back",
+        "lats"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "B14",
+      "name_it": "Rematore lying T-bar presa stretta",
+      "name_en": "Chest-supported T-bar Row (close grip)",
+      "group": "back",
+      "equipment": "plate_loaded",
+      "source": "Pesi Liberi - Attrezzi Vari + station sticker",
+      "primary": [
+        "mid back",
+        "lats"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "B21",
+      "name_it": "Pull-over Machine",
+      "name_en": "Pullover Machine",
+      "group": "back",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "lats"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "B23",
+      "name_it": "Dual High Row Machine",
+      "name_en": "Dual High Row",
+      "group": "back",
+      "equipment": "plate_loaded",
+      "source": "Station sticker",
+      "primary": [
+        "lats",
+        "upper back"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C01",
+      "name_it": "Butterfly Reverse",
+      "name_en": "Reverse Pec Deck",
+      "group": "shoulders",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "rear delts",
+        "upper back"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C02",
+      "name_it": "Shoulder Press",
+      "name_en": "Machine Shoulder Press",
+      "group": "shoulders",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "front delts",
+        "side delts"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    },
+    {
+      "code": "C03",
+      "name_it": "Deltoid Machine",
+      "name_en": "Lateral Raise Machine",
+      "group": "shoulders",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "side delts"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C06",
+      "name_it": "Croci con manubri su panca alta",
+      "name_en": "Seated Dumbbell Shoulder Press (high-back bench)",
+      "group": "shoulders",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "note": "Label hard to read; picture shows seated overhead dumbbell press",
+      "primary": [
+        "front delts",
+        "side delts"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    },
+    {
+      "code": "C09",
+      "name_it": "Trazioni al mento con bilanciere",
+      "name_en": "Upright Row (EZ bar)",
+      "group": "shoulders",
+      "equipment": "ez_bar",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "side delts",
+        "traps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C11",
+      "name_it": "Alzate laterali con manubri",
+      "name_en": "Dumbbell Lateral Raise",
+      "group": "shoulders",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Manubri",
+      "primary": [
+        "side delts"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C13",
+      "name_it": "Alzate laterali con manubri su panca inclinata",
+      "name_en": "Lying Incline Lateral Raise",
+      "group": "shoulders",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "side delts"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C14",
+      "name_it": "Rematore lying T-bar impugnatura larga prona",
+      "name_en": "Chest-supported T-bar Row (wide grip)",
+      "group": "shoulders",
+      "equipment": "plate_loaded",
+      "source": "Pesi Liberi - Attrezzi Vari + station sticker",
+      "primary": [
+        "rear delts",
+        "upper back"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C15",
+      "name_it": "Alzate laterali con manubri, tronco 90°",
+      "name_en": "Bent-over Rear Delt Raise",
+      "group": "shoulders",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Manubri",
+      "primary": [
+        "rear delts"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C16",
+      "name_it": "Alzate alternate frontali con manubri",
+      "name_en": "Alternating Front Raise",
+      "group": "shoulders",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Manubri",
+      "primary": [
+        "front delts"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C18",
+      "name_it": "Extrarotazioni con manubrio",
+      "name_en": "Seated Dumbbell External Rotation",
+      "group": "shoulders",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "rotator cuff"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C19",
+      "name_it": "Extrarotazioni con manubrio da decubito laterale",
+      "name_en": "Side-lying External Rotation",
+      "group": "shoulders",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "rotator cuff"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C20",
+      "name_it": "Intrarotazioni con manubrio da decubito laterale",
+      "name_en": "Side-lying Internal Rotation",
+      "group": "shoulders",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "rotator cuff"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "C21",
+      "name_it": "Upper Back Fixator",
+      "name_en": "Upper Back / Rear Delt Machine",
+      "group": "shoulders",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "rear delts",
+        "upper back"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D01",
+      "name_it": "Biceps Machine",
+      "name_en": "Biceps Curl Machine",
+      "group": "biceps",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D02",
+      "name_it": "Biceps curl con bilanciere",
+      "name_en": "Barbell Curl",
+      "group": "biceps",
+      "equipment": "barbell",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D04",
+      "name_it": "Biceps curl con manubri",
+      "name_en": "Standing Dumbbell Curl",
+      "group": "biceps",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Manubri",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D05",
+      "name_it": "Biceps curl con manubri su panca inclinata",
+      "name_en": "Incline Dumbbell Curl",
+      "group": "biceps",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D06",
+      "name_it": "Scott curl con bilanciere inverso",
+      "name_en": "EZ-bar Preacher Curl",
+      "group": "biceps",
+      "equipment": "ez_bar",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D07",
+      "name_it": "Scott curl con manubrio",
+      "name_en": "One-arm Dumbbell Preacher Curl",
+      "group": "biceps",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D08",
+      "name_it": "Curl concentrato con manubrio",
+      "name_en": "Concentration Curl",
+      "group": "biceps",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D10",
+      "name_it": "Curl inverso con bilanciere inverso",
+      "name_en": "EZ-bar Reverse Curl",
+      "group": "biceps",
+      "equipment": "ez_bar",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "forearms",
+        "brachialis"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D11",
+      "name_it": "Triceps Machine",
+      "name_en": "Triceps Extension Machine",
+      "group": "triceps",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D14",
+      "name_it": "Kick back con manubrio",
+      "name_en": "Dumbbell Kickback",
+      "group": "triceps",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D16",
+      "name_it": "French press da decubito con bilanciere inverso",
+      "name_en": "Lying EZ-bar Skull Crusher",
+      "group": "triceps",
+      "equipment": "ez_bar",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D17",
+      "name_it": "French press da seduti con bilanciere inverso",
+      "name_en": "Seated EZ-bar Overhead Extension",
+      "group": "triceps",
+      "equipment": "ez_bar",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D18",
+      "name_it": "Estensioni verticali tricipiti con manubri",
+      "name_en": "Overhead Dumbbell Triceps Extension",
+      "group": "triceps",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D20",
+      "name_it": "Push down tricipiti fra due panche",
+      "name_en": "Bench Dips (between two benches)",
+      "group": "triceps",
+      "equipment": "bodyweight",
+      "source": "Pesi Liberi - Panchine Manubri",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "D21",
+      "name_it": "Triceps Machine con appoggio",
+      "name_en": "Supported Triceps Machine",
+      "group": "triceps",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "E01",
+      "name_it": "Leg Press",
+      "name_en": "Seated Leg Press",
+      "group": "legs",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ]
+    },
+    {
+      "code": "E04",
+      "name_it": "Leg Extension Machine",
+      "name_en": "Leg Extension",
+      "group": "legs",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "quads"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "E05",
+      "name_it": "Leg Curl Machine",
+      "name_en": "Lying Leg Curl",
+      "group": "legs",
+      "equipment": "machine",
+      "source": "Attrezzi - Total Body",
+      "primary": [
+        "hamstrings"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "E08",
+      "name_it": "Leg press 45°",
+      "name_en": "45° Leg Press",
+      "group": "legs",
+      "equipment": "plate_loaded",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "E14",
+      "name_it": "Hack squat",
+      "name_en": "Hack Squat",
+      "group": "legs",
+      "equipment": "plate_loaded",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "E16",
+      "name_it": "Calf machine seduti",
+      "name_en": "Seated Calf Raise",
+      "group": "legs",
+      "equipment": "plate_loaded",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "calves"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "E17",
+      "name_it": "Calf extensions 45°",
+      "name_en": "Calf Press on 45° Leg Press",
+      "group": "legs",
+      "equipment": "plate_loaded",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "calves"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "F11",
+      "name_it": "Flessioni laterali tronco con manubrio",
+      "name_en": "Dumbbell Side Bend",
+      "group": "core",
+      "equipment": "dumbbell",
+      "source": "Pesi Liberi - Manubri",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "F12",
+      "name_it": "Crunch su panca reclinata",
+      "name_en": "Decline Bench Crunch",
+      "group": "core",
+      "equipment": "bodyweight",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "abs"
+      ],
+      "secondary": []
+    },
+    {
+      "code": "F17",
+      "name_it": "Sollevamento gambe 90° alle parallele",
+      "name_en": "Captain's Chair Leg Raise",
+      "group": "core",
+      "equipment": "bodyweight",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "abs"
+      ],
+      "secondary": [
+        "hip flexors"
+      ]
+    },
+    {
+      "code": "F20",
+      "name_it": "Crunch laterali su panca reclinata",
+      "name_en": "Decline Oblique Crunch",
+      "group": "core",
+      "equipment": "bodyweight",
+      "source": "Pesi Liberi - Attrezzi Vari",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": []
+    }
+  ]
+}

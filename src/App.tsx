@@ -1,0 +1,216 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { ContactShadows, OrbitControls } from '@react-three/drei'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { Body, type HoverInfo } from './Body'
+import {
+  EXERCISES,
+  EXERCISE_BY_CODE,
+  REGION_LABEL,
+  computeActivation,
+  type RegionId,
+} from './muscles'
+import { DAYS, DAY_LABEL, DEFAULT_PLAN, loadPlan, savePlan, todayId, type DayId } from './plan'
+
+const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']
+
+export default function App() {
+  const [plan, setPlan] = useState(loadPlan)
+  const [day, setDay] = useState<DayId>(todayId)
+  const [focus, setFocus] = useState<string | null>(null)
+  const [hover, setHover] = useState<HoverInfo>(null)
+  const controls = useRef<OrbitControlsImpl>(null)
+
+  useEffect(() => savePlan(plan), [plan])
+  useEffect(() => setFocus(null), [day])
+
+  const dayPlan = plan[day]
+  const dayActivation = useMemo(() => computeActivation(dayPlan.exercises), [dayPlan.exercises])
+  const shownActivation = useMemo(
+    () => (focus ? computeActivation([focus]) : dayActivation),
+    [focus, dayActivation],
+  )
+
+  const updateDay = (patch: Partial<typeof dayPlan>) =>
+    setPlan((p) => ({ ...p, [day]: { ...p[day], ...patch } }))
+
+  const setView = (side: 'front' | 'back') => {
+    const c = controls.current
+    if (!c) return
+    c.object.position.set(0, 1.15, side === 'front' ? 3 : -3)
+    c.target.set(0, 0.95, 0)
+    c.update()
+  }
+
+  const primary = [...dayActivation].filter(([, a]) => a.level === 2).map(([r]) => r)
+  const secondary = [...dayActivation].filter(([, a]) => a.level === 1).map(([r]) => r)
+
+  const hoverAct = hover ? shownActivation.get(hover.region) : undefined
+  const exName = (c: string) => `${c} ${EXERCISE_BY_CODE.get(c)?.name_en ?? ''}`
+
+  return (
+    <div className="app">
+      <section className="viewer">
+        <Canvas shadows camera={{ position: [0, 1.15, 3], fov: 38 }} onPointerMissed={() => setHover(null)}>
+          <color attach="background" args={['#0f1218']} />
+          <hemisphereLight args={['#dfe7ff', '#1a1d24', 1.1]} />
+          <directionalLight position={[2, 4, 3]} intensity={1.7} castShadow />
+          <directionalLight position={[-2, 3, -3]} intensity={1.4} />
+          <directionalLight position={[-3, 1, 1]} intensity={0.4} color="#9db4ff" />
+          <Body activation={shownActivation} onHover={setHover} />
+          <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={3} blur={2.5} far={1} />
+          <OrbitControls
+            ref={controls}
+            target={[0, 0.95, 0]}
+            enablePan={false}
+            minDistance={1.2}
+            maxDistance={5}
+            minPolarAngle={0.2}
+            maxPolarAngle={Math.PI / 1.8}
+          />
+        </Canvas>
+
+        <div className="view-buttons">
+          <button onClick={() => setView('front')}>Front</button>
+          <button onClick={() => setView('back')}>Back</button>
+        </div>
+
+        <div className="legend">
+          <span><i style={{ background: '#ef4444' }} /> Primary</span>
+          <span><i style={{ background: '#f5a524' }} /> Secondary</span>
+          <span><i style={{ background: '#6b778f' }} /> Not used</span>
+        </div>
+
+        {focus && (
+          <div className="focus-banner">
+            Showing <b>{exName(focus)}</b>
+            <button onClick={() => setFocus(null)}>Show whole day</button>
+          </div>
+        )}
+
+        {hover && (
+          <div className="tooltip" style={{ left: hover.x + 14, top: hover.y + 14 }}>
+            <strong>{REGION_LABEL[hover.region]}</strong>
+            {hoverAct ? (
+              <>
+                {hoverAct.primaryIn.length > 0 && (
+                  <div><em>Primary:</em> {hoverAct.primaryIn.map(exName).join(', ')}</div>
+                )}
+                {hoverAct.secondaryIn.length > 0 && (
+                  <div><em>Secondary:</em> {hoverAct.secondaryIn.map(exName).join(', ')}</div>
+                )}
+              </>
+            ) : (
+              <div className="muted">Not trained {focus ? 'by this exercise' : 'this day'}</div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <aside className="panel">
+        <header>
+          <h1>Gym-X</h1>
+          <span className="muted">McFit Roma</span>
+        </header>
+
+        <nav className="days">
+          {DAYS.map((d) => (
+            <button key={d} className={d === day ? 'active' : ''} onClick={() => setDay(d)}>
+              <b>{DAY_LABEL[d]}</b>
+              <small>{plan[d].name || '—'}</small>
+              {d === todayId() && <span className="dot" />}
+            </button>
+          ))}
+        </nav>
+
+        <input
+          className="day-name"
+          value={dayPlan.name}
+          placeholder="Name this day (e.g. Push)"
+          onChange={(e) => updateDay({ name: e.target.value })}
+        />
+
+        {dayPlan.exercises.length > 0 && (
+          <div className="summary">
+            <div>
+              <h3>Primary muscles</h3>
+              <div className="chips">
+                {primary.map((r) => <MuscleChip key={r} region={r} level={2} />)}
+              </div>
+            </div>
+            {secondary.length > 0 && (
+              <div>
+                <h3>Secondary muscles</h3>
+                <div className="chips">
+                  {secondary.map((r) => <MuscleChip key={r} region={r} level={1} />)}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <h3>Exercises ({dayPlan.exercises.length})</h3>
+        {dayPlan.exercises.length === 0 && <p className="muted">Rest day — add an exercise below.</p>}
+        <ul className="exercises">
+          {dayPlan.exercises.map((code) => {
+            const ex = EXERCISE_BY_CODE.get(code)
+            if (!ex) return null
+            return (
+              <li key={code} className={focus === code ? 'focused' : ''}>
+                <button className="ex-main" onClick={() => setFocus(focus === code ? null : code)}>
+                  <span className="code">{ex.code}</span>
+                  <span>
+                    <b>{ex.name_en}</b>
+                    <small className="muted">{ex.name_it}</small>
+                    <small>
+                      <span className="p">{ex.primary.join(', ')}</span>
+                      {ex.secondary.length > 0 && <span className="s"> · {ex.secondary.join(', ')}</span>}
+                    </small>
+                  </span>
+                </button>
+                <button
+                  className="remove"
+                  aria-label={`Remove ${ex.name_en}`}
+                  onClick={() => {
+                    if (focus === code) setFocus(null)
+                    updateDay({ exercises: dayPlan.exercises.filter((c) => c !== code) })
+                  }}
+                >
+                  ×
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+
+        <select
+          className="add"
+          value=""
+          onChange={(e) => e.target.value && updateDay({ exercises: [...dayPlan.exercises, e.target.value] })}
+        >
+          <option value="">+ Add exercise…</option>
+          {GROUP_ORDER.map((g) => (
+            <optgroup key={g} label={g[0].toUpperCase() + g.slice(1)}>
+              {EXERCISES.filter((e) => e.group === g && !dayPlan.exercises.includes(e.code)).map((e) => (
+                <option key={e.code} value={e.code}>
+                  {e.code} · {e.name_en}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+
+        <button
+          className="reset"
+          onClick={() => confirm('Reset the whole week to the starter plan?') && setPlan(structuredClone(DEFAULT_PLAN))}
+        >
+          Reset week to starter plan
+        </button>
+      </aside>
+    </div>
+  )
+}
+
+function MuscleChip({ region, level }: { region: RegionId; level: 1 | 2 }) {
+  return <span className={`chip ${level === 2 ? 'p' : 's'}`}>{REGION_LABEL[region]}</span>
+}
