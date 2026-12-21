@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
@@ -37,8 +37,8 @@ export default function App() {
   const setView = (side: 'front' | 'back') => {
     const c = controls.current
     if (!c) return
-    c.object.position.set(0, 1.15, side === 'front' ? 3 : -3)
-    c.target.set(0, 0.95, 0)
+    c.object.position.set(0, 1.0, side === 'front' ? 2.9 : -2.9)
+    c.target.set(0, 0.86, 0)
     c.update()
   }
 
@@ -51,19 +51,21 @@ export default function App() {
   return (
     <div className="app">
       <section className="viewer">
-        <Canvas shadows camera={{ position: [0, 1.15, 3], fov: 38 }} onPointerMissed={() => setHover(null)}>
+        <Canvas shadows camera={{ position: [0, 1.0, 2.9], fov: 38 }} onPointerMissed={() => setHover(null)}>
           <color attach="background" args={['#0f1218']} />
           <hemisphereLight args={['#dfe7ff', '#1a1d24', 1.1]} />
           <directionalLight position={[2, 4, 3]} intensity={1.7} castShadow />
           <directionalLight position={[-2, 3, -3]} intensity={1.4} />
           <directionalLight position={[-3, 1, 1]} intensity={0.4} color="#9db4ff" />
-          <Body activation={shownActivation} onHover={setHover} />
+          <Suspense fallback={null}>
+            <Body activation={shownActivation} onHover={setHover} />
+          </Suspense>
           <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={3} blur={2.5} far={1} />
           <OrbitControls
             ref={controls}
-            target={[0, 0.95, 0]}
+            target={[0, 0.86, 0]}
             enablePan={false}
-            minDistance={1.2}
+            minDistance={0.6}
             maxDistance={5}
             minPolarAngle={0.2}
             maxPolarAngle={Math.PI / 1.8}
@@ -78,7 +80,7 @@ export default function App() {
         <div className="legend">
           <span><i style={{ background: '#ef4444' }} /> Primary</span>
           <span><i style={{ background: '#f5a524' }} /> Secondary</span>
-          <span><i style={{ background: '#6b778f' }} /> Not used</span>
+          <span><i style={{ background: '#7b859c' }} /> Not used</span>
         </div>
 
         {focus && (

@@ -23,6 +23,7 @@ export type RegionId =
   | 'traps' | 'rhomboids' | 'lats' | 'lowerBack' | 'rotatorCuff'
   | 'abs' | 'obliques' | 'hipFlexors'
   | 'glutes' | 'quads' | 'hamstrings' | 'calves'
+  | 'serratus' | 'adductors' | 'shins' | 'neck'
 
 export const REGION_LABEL: Record<RegionId, string> = {
   chestUpper: 'Upper chest',
@@ -45,6 +46,10 @@ export const REGION_LABEL: Record<RegionId, string> = {
   quads: 'Quads',
   hamstrings: 'Hamstrings',
   calves: 'Calves',
+  serratus: 'Serratus',
+  adductors: 'Adductors (inner thigh)',
+  shins: 'Shins',
+  neck: 'Neck',
 }
 
 /** Muscle names used in exercises.json -> body regions. */
