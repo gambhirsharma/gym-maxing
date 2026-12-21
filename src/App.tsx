@@ -110,9 +110,12 @@ export default function App() {
       </section>
 
       <aside className="panel">
-        <header>
-          <h1>GymMaxing</h1>
-          <span className="muted">McFit Roma</span>
+        <header className="brand">
+          <img className="brand-mark" src="/brand/logo-mark.svg" alt="" width={30} height={33} />
+          <h1>
+            Gym<span>Maxing</span>
+          </h1>
+          <span className="brand-gym">McFit Roma</span>
         </header>
 
         <nav className="days">

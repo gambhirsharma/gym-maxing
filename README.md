@@ -1,6 +1,8 @@
-# GymMaxing 💪
+<p align="center">
+  <img src="public/brand/logo-wordmark.png" alt="GymMaxing" width="420" />
+</p>
 
-> Train the right muscle, on the right machine, on the right day.
+<p align="center"><em>Train the right muscle, on the right machine, on the right day.</em></p>
 
 GymMaxing shows your weekly training plan on an interactive **3D human body**. Pick a day and the muscles it trains light up: red for primary movers, amber for assisting muscles. Click any exercise to see exactly what that one machine works. Hover over a muscle to see which exercises hit it.
 
@@ -66,6 +68,9 @@ pnpm preview    # serves the production build locally
 ├── data/
 │   └── exercises.json      # Exercise catalog: codes, names, equipment, primary/secondary muscles
 ├── public/
+│   ├── logo.svg            # App icon (Hex Rank-Up mark)
+│   ├── favicon.ico, apple-touch-icon.png, manifest.webmanifest
+│   ├── brand/              # Logo mark, wordmark, PWA icons, social preview image
 │   └── model/
 │       ├── body.glb        # 3D body, one mesh group per muscle region
 │       └── ATTRIBUTION.md  # License for the 3D model
@@ -129,6 +134,20 @@ python scripts/build_model.py <cache_dir> public/model/body.glb
 - [ ] Muscle recovery model and readiness view on the 3D body
 - [ ] AI coach for daily session recommendations
 - [ ] Support for any gym's equipment, not only McFit Roma
+
+## Brand
+
+The logo is the **Hex Rank-Up** mark: a hex weight plate with stacked chevrons for "leveling up". Its colors are the same ones the app uses for muscles.
+
+| Token | Hex | Used for |
+|---|---|---|
+| `--brand-red` | `#ef4444` | Top chevron, "Maxing", primary muscles |
+| `--brand-amber` | `#f5a524` | Middle chevron, secondary muscles |
+| `--brand-slate` | `#4b5466` | Hex outline, base chevron |
+| `--panel` | `#161a22` | Icon background |
+| `--bg` | `#0f1218` | Page background, theme color |
+
+The source files are in `public/logo.svg` and `public/brand/*.svg`. The PNG icons are rendered from them, for example `rsvg-convert -w 512 -h 512 public/logo.svg -o public/brand/icon-512.png`.
 
 ## Credits and licenses
 
