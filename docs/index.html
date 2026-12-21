@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>GymMaxing: your workout plan on a 3D muscle map</title>
+    <meta name="description" content="Pick a day and watch the muscles it trains light up on an interactive 3D body. Know exactly what every gym machine works. Free and open source." />
+    <meta name="theme-color" content="#0f1218" />
+    <meta name="color-scheme" content="dark" />
+
+    <link rel="icon" href="assets/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="GymMaxing" />
+    <meta property="og:description" content="Your workout plan on an interactive 3D muscle map." />
+    <meta property="og:image" content="https://gambhirsharma.github.io/gym-maxing/assets/brand/github-social-preview.png" />
+    <meta property="og:url" content="https://gambhirsharma.github.io/gym-maxing/" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="style.css" />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="hero.js"></script>
+  </head>
+  <body>
+    <div class="glow glow-red" aria-hidden="true"></div>
+    <div class="glow glow-amber" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="#top" aria-label="GymMaxing home">
+        <img src="assets/logo.svg" alt="" width="32" height="32" />
+        <span>Gym<b>Maxing</b></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/gambhirsharma/gym-maxing">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </header>
+
+    <main id="top">
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> Open source · Built with three.js</p>
+          <h1>Know what every <span class="grad">machine</span> trains.</h1>
+          <p class="lede">
+            GymMaxing puts your weekly split on an interactive 3D body. Pick a day and the muscles it
+            works light up: <span class="tag tag-red">red</span> for primary movers,
+            <span class="tag tag-amber">amber</span> for assisting muscles.
+          </p>
+          <div class="cta">
+            <a class="btn btn-primary" href="https://github.com/gambhirsharma/gym-maxing">View on GitHub →</a>
+            <a class="btn btn-ghost" href="#quickstart">Run it locally</a>
+          </div>
+          <ul class="stats">
+            <li><b>24</b><span>muscle regions</span></li>
+            <li><b>59</b><span>exercises mapped</span></li>
+            <li><b>0</b><span>sign-ups needed</span></li>
+          </ul>
+        </div>
+
+        <div class="hero-demo">
+          <div class="demo-card">
+            <div class="demo-top">
+              <div class="days" role="tablist" aria-label="Training day"></div>
+            </div>
+            <div class="stage">
+              <canvas id="body" aria-label="Interactive 3D muscle map. Drag to rotate."></canvas>
+              <div class="loader" id="loader"><span></span>Loading 3D body…</div>
+              <div class="tooltip" id="tooltip" hidden></div>
+              <div class="legend">
+                <span><i class="sw sw-red"></i>Primary</span>
+                <span><i class="sw sw-amber"></i>Secondary</span>
+                <span class="hint">Drag to rotate · hover a muscle</span>
+              </div>
+            </div>
+            <ol class="ex-list" id="ex-list"></ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURES -->
+      <section id="features" class="section">
+        <p class="kicker">Features</p>
+        <h2>Stop guessing in a gym full of machines.</h2>
+        <div class="grid">
+          <article class="card">
+            <div class="ic ic-red">🧍</div>
+            <h3>3D muscle map</h3>
+            <p>Rotate and zoom a body built from real anatomy data. Hover any of the 24 regions to see which exercises hit it.</p>
+          </article>
+          <article class="card">
+            <div class="ic ic-amber">🗓️</div>
+            <h3>Weekly split planner</h3>
+            <p>Name each day (Push, Pull, Legs…), add or drop exercises, and see the whole day's coverage at a glance.</p>
+          </article>
+          <article class="card">
+            <div class="ic ic-slate">🎯</div>
+            <h3>Single-exercise focus</h3>
+            <p>Tap one exercise and only its muscles light up, so you know exactly what that machine is for.</p>
+          </article>
+          <article class="card">
+            <div class="ic ic-slate">🏋️</div>
+            <h3>Gym-specific catalog</h3>
+            <p>Exercises mapped to real equipment, with Italian and English names and primary and secondary muscles.</p>
+          </article>
+          <article class="card">
+            <div class="ic ic-amber">💾</div>
+            <h3>Saved in your browser</h3>
+            <p>Your plan lives in local storage. No account, no server, and it's still there when you come back.</p>
+          </article>
+          <article class="card">
+            <div class="ic ic-red">📱</div>
+            <h3>Mobile first</h3>
+            <p>Installable as a PWA, with touch-friendly muscle info so you can check it between sets.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- HOW IT WORKS -->
+      <section id="how" class="section">
+        <p class="kicker">How it works</p>
+        <h2>From exercise to muscle in four steps.</h2>
+        <div class="steps">
+          <div class="step">
+            <span class="num">1</span>
+            <h3>Catalog</h3>
+            <p><code>exercises.json</code> lists each exercise's equipment and its <em>primary</em> and <em>secondary</em> muscles.</p>
+          </div>
+          <div class="step">
+            <span class="num">2</span>
+            <h3>Mapping</h3>
+            <p>Muscle names like <code>"upper back"</code> map to regions on the model, like traps and rhomboids.</p>
+          </div>
+          <div class="step">
+            <span class="num">3</span>
+            <h3>Activation</h3>
+            <p>Every exercise in a day is merged into one map, with each region marked primary or secondary.</p>
+          </div>
+          <div class="step">
+            <span class="num">4</span>
+            <h3>Render</h3>
+            <p>Each mesh group on the 3D body is colored by its activation level, live in your browser.</p>
+          </div>
+        </div>
+
+        <div class="code-split">
+          <div>
+            <h3>Add your own exercises</h3>
+            <p>Drop an entry into <code>data/exercises.json</code> and it shows up in the planner and on the body. Muscle names just need to exist in <code>src/muscles.ts</code>.</p>
+          </div>
+          <pre class="code"><code><span class="p">{</span>
+  <span class="k">"code"</span>: <span class="s">"A30"</span>,
+  <span class="k">"name_en"</span>: <span class="s">"Incline Bench Press"</span>,
+  <span class="k">"equipment"</span>: <span class="s">"barbell"</span>,
+  <span class="k">"primary"</span>: [<span class="s">"upper chest"</span>],
+  <span class="k">"secondary"</span>: [<span class="s">"front delts"</span>, <span class="s">"triceps"</span>]
+<span class="p">}</span></code></pre>
+        </div>
+      </section>
+
+      <!-- QUICKSTART -->
+      <section id="quickstart" class="section">
+        <p class="kicker">Quickstart</p>
+        <h2>Running in under a minute.</h2>
+        <div class="terminal">
+          <div class="term-bar">
+            <i></i><i></i><i></i>
+            <button class="copy" type="button" data-copy="git clone https://github.com/gambhirsharma/gym-maxing.git
+cd gym-maxing
+pnpm install
+pnpm dev">Copy</button>
+          </div>
+<pre><code><span class="pr">$</span> git clone https://github.com/gambhirsharma/gym-maxing.git
+<span class="pr">$</span> cd gym-maxing
+<span class="pr">$</span> pnpm install
+<span class="pr">$</span> pnpm dev
+<span class="mut">  ➜  Local:   http://localhost:5173/</span></code></pre>
+        </div>
+        <p class="note">Needs Node.js 20.19+ or 22.12+. The dev server runs with <code>--host</code>, so you can open it on your phone on the same network.</p>
+      </section>
+
+      <!-- ROADMAP -->
+      <section id="roadmap" class="section">
+        <p class="kicker">Roadmap</p>
+        <h2>Where it's headed.</h2>
+        <ul class="roadmap">
+          <li class="done"><span>✓</span>3D muscle map, split planner and single-exercise focus</li>
+          <li class="done"><span>✓</span>Mobile-first layout and installable PWA</li>
+          <li><span></span>Public deploy on AWS Amplify</li>
+          <li><span></span>Workout logging: sets, reps and weight</li>
+          <li><span></span>📸 Meal photo → calories and protein</li>
+          <li><span></span>🔍 Snap a machine to identify it and see its muscles</li>
+          <li><span></span>⌚ Apple Health and wearable import for sleep, HRV and resting HR</li>
+          <li><span></span>🟢 Per-muscle recovery shown on the 3D body</li>
+          <li><span></span>🤖 AI coach: what to train today, on which machine, and how hard</li>
+        </ul>
+      </section>
+
+      <!-- CTA -->
+      <section class="final">
+        <img src="assets/logo.svg" alt="" width="72" height="72" />
+        <h2>Level up every session.</h2>
+        <p>GymMaxing is free and open source. Star it, fork it, or add your gym's machines.</p>
+        <a class="btn btn-primary" href="https://github.com/gambhirsharma/gym-maxing">★ Star on GitHub</a>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        3D anatomy derived from <a href="https://lifesciencedb.jp/bp3d/">BodyParts3D</a>, © The Database Center for Life Science,
+        <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 JP</a>.
+      </p>
+      <p>GymMaxing is a training aid, not medical advice.</p>
+    </footer>
+  </body>
+</html>
