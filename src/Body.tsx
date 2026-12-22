@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { Bvh, useGLTF } from '@react-three/drei'
-import type { ThreeEvent } from '@react-three/fiber'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { REGION_LABEL, type Activation, type RegionId } from './muscles'
 
 /**
@@ -13,12 +13,12 @@ const MODEL_URL = '/model/body.glb'
 useGLTF.preload(MODEL_URL)
 
 export const COLORS = {
-  idle: '#807f78',
-  other: '#6c6b65',
+  idle: '#7d7f78',
+  other: '#696b65',
   tendon: '#cfcabd',
   bone: '#e4decd',
-  secondary: '#7fa878',
-  primary: '#d97736',
+  secondary: '#7c9a34',
+  primary: '#c0f52b',
 }
 
 export type HoverInfo = { region: RegionId; x: number; y: number } | null
@@ -36,6 +36,8 @@ export function Body({
   onHover: (h: HoverInfo) => void
 }) {
   const { scene } = useGLTF(MODEL_URL)
+  // The canvas only draws on demand, so ask for a frame whenever the colors change.
+  const invalidate = useThree((s) => s.invalidate)
 
   // One material per mesh name. Kept pure: React StrictMode runs useMemo twice in dev,
   // so the materials are attached to the meshes in the effect below, not here.
@@ -73,7 +75,8 @@ export function Body({
       mat.emissive.set(a ? base : '#000000')
       mat.emissiveIntensity = a ? (a.level === 2 ? 0.3 : 0.15) : 0
     }
-  }, [scene, materials, activation, hovered])
+    invalidate()
+  }, [scene, materials, activation, hovered, invalidate])
 
   const report = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     e.stopPropagation()
