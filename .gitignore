@@ -1,5 +1,7 @@
 node_modules
 dist
+server-dist
+.amplify/
 _site/
 
 .secrets/

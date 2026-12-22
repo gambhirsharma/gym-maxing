@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeft, Barbell, Check, Database, DownloadSimple, Ruler, ShieldCheck, SignOut, SlidersHorizontal, Trash, User } from '@phosphor-icons/react'
+import { ArrowLeft, Barbell, Check, Copy, Database, DownloadSimple, Key, Robot, Ruler, ShieldCheck, SignOut, SlidersHorizontal, Trash, User } from '@phosphor-icons/react'
 import { AuthForm } from './AuthForm'
 import { BrandMark } from '../BrandMark'
 import { backend, friendlyError } from './backend'
@@ -10,6 +10,7 @@ import {
 import { refreshSession, type SessionState, type SessionUser } from './useSession'
 import { collectExport, download, exportFilename, setsToCsv } from '../log/export'
 import type { WorkoutStore } from '../log/store'
+import { createToken, listTokens, mcpEndpoint, revokeToken, type McpToken } from './mcpTokens'
 import './account.css'
 
 export const SECTIONS = [
@@ -17,6 +18,7 @@ export const SECTIONS = [
   { id: 'body', label: 'Body', icon: Ruler, hint: 'Height, weight, age' },
   { id: 'training', label: 'Training', icon: Barbell, hint: 'Goal and schedule' },
   { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal, hint: 'Units' },
+  { id: 'assistants', label: 'AI assistants', icon: Robot, hint: 'Claude & MCP' },
   { id: 'data', label: 'Your data', icon: Database, hint: 'Export everything' },
   { id: 'security', label: 'Account & security', icon: ShieldCheck, hint: 'Password, sign out' },
 ] as const
@@ -174,6 +176,8 @@ function SignedIn({ user, store, section, onSection }: {
         {loadError && <p className="form-msg error" role="alert">{loadError}</p>}
         {!draft ? (
           <p className="muted">Loading your profile…</p>
+        ) : section === 'assistants' ? (
+          <AssistantsSection user={user} />
         ) : section === 'data' ? (
           <DataSection user={user} store={store} profile={saved} />
         ) : section === 'security' ? (
@@ -465,6 +469,170 @@ function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProf
       </Card>
 
       {msg && <p className={`form-msg ${msg.ok ? 'ok' : 'error'}`} role="status">{msg.text}</p>}
+    </>
+  )
+}
+
+const dateTime = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <button
+      type="button"
+      className="btn ghost"
+      onClick={async () => {
+        await navigator.clipboard.writeText(text)
+        setDone(true)
+        setTimeout(() => setDone(false), 1500)
+      }}
+    >
+      {done ? <Check className="icon" size={15} aria-hidden /> : <Copy className="icon" size={15} aria-hidden />}
+      {done ? 'Copied' : label}
+    </button>
+  )
+}
+
+function Snippet({ title, code }: { title: string; code: string }) {
+  return (
+    <div className="snippet">
+      <div className="snippet-head">
+        <b>{title}</b>
+        <CopyButton text={code} />
+      </div>
+      <pre><code>{code}</code></pre>
+    </div>
+  )
+}
+
+/** Personal MCP tokens, so Claude or any MCP client can log workouts and import routines. */
+function AssistantsSection({ user }: { user: SessionUser }) {
+  const [tokens, setTokens] = useState<McpToken[] | null>(null)
+  const [label, setLabel] = useState('Claude')
+  const [fresh, setFresh] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const endpoint = mcpEndpoint()
+
+  const reload = async () => {
+    const { tokens, error } = await listTokens(user.id)
+    setTokens(tokens)
+    setMsg(error)
+  }
+  useEffect(() => {
+    void reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.id])
+
+  const create = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy('create')
+    const { token, error } = await createToken(user.id, label)
+    setBusy(null)
+    setMsg(error)
+    if (token) {
+      setFresh(token)
+      await reload()
+    }
+  }
+
+  const revoke = async (t: McpToken) => {
+    if (!confirm(`Revoke "${t.label}"? Assistants using it lose access straight away.`)) return
+    setBusy(t.id)
+    const error = await revokeToken(user.id, t.id)
+    setBusy(null)
+    setMsg(error)
+    await reload()
+  }
+
+  const shown = fresh ?? '<your token>'
+  const claudeCode = `claude mcp add --transport http gymmaxing ${endpoint} \\\n  --header "Authorization: Bearer ${shown}"`
+  const desktop = JSON.stringify(
+    {
+      mcpServers: {
+        gymmaxing: {
+          command: 'npx',
+          args: ['-y', 'mcp-remote', endpoint, '--header', 'Authorization:${AUTH_HEADER}'],
+          env: { AUTH_HEADER: `Bearer ${shown}` },
+        },
+      },
+    },
+    null,
+    2,
+  )
+
+  return (
+    <>
+      <SectionHeader
+        title="AI assistants"
+        description="Connect Claude or any MCP client. Then just tell it what you did, or hand it your routine as a Markdown or text file, and it lands here as structured data."
+      />
+
+      <Card title="Create a token" description="Each assistant gets its own token. It can read and change your plan and workout log, nothing else.">
+        <form className="token-form" onSubmit={create}>
+          <label className="field">
+            <span>Name</span>
+            <input value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Claude Desktop" />
+          </label>
+          <button type="submit" className="btn primary" disabled={busy !== null || !label.trim()}>
+            <Key className="icon" size={15} aria-hidden />
+            {busy === 'create' ? 'Creating…' : 'Create token'}
+          </button>
+        </form>
+
+        {fresh && (
+          <div className="fresh-token" role="status">
+            <b>Copy your token now. It won’t be shown again.</b>
+            <div className="token-row">
+              <code>{fresh}</code>
+              <CopyButton text={fresh} />
+            </div>
+          </div>
+        )}
+      </Card>
+
+      <Card title="Connect" description={`Server URL: ${endpoint}`}>
+        <Snippet title="Claude Code" code={claudeCode} />
+        <Snippet title="Claude Desktop (claude_desktop_config.json)" code={desktop} />
+        <p className="muted small-print">
+          Other MCP clients: use the URL above with the header <code>Authorization: Bearer &lt;token&gt;</code> (Streamable HTTP).
+        </p>
+      </Card>
+
+      <Card title="Try asking">
+        <ul className="examples">
+          <li>“Log today: chest press 3×10 at 40 kg, then butterfly 3×12 at 30.”</li>
+          <li>“Here’s my routine (routine.md). Set it up as my weekly plan.”</li>
+          <li>“Move tomorrow’s session to Saturday.”</li>
+          <li>“What did I lift on lat pulldown last time, and what should I try next?”</li>
+        </ul>
+      </Card>
+
+      <Card title="Your tokens">
+        {tokens == null ? (
+          <p className="muted">Loading…</p>
+        ) : tokens.length === 0 ? (
+          <p className="muted">No tokens yet.</p>
+        ) : (
+          tokens.map((t) => (
+            <div className="row-actions" key={t.id}>
+              <div>
+                <b>{t.label}</b>
+                <small className="muted">
+                  <code>{t.token_prefix}…</code> · created {dateTime.format(new Date(t.created_at))} ·{' '}
+                  {t.last_used_at ? `last used ${dateTime.format(new Date(t.last_used_at))}` : 'never used'}
+                </small>
+              </div>
+              <button type="button" className="btn danger" onClick={() => revoke(t)} disabled={busy !== null}>
+                <Trash className="icon" size={15} aria-hidden />
+                {busy === t.id ? 'Revoking…' : 'Revoke'}
+              </button>
+            </div>
+          ))
+        )}
+      </Card>
+
+      {msg && <p className="form-msg error" role="alert">{msg}</p>}
     </>
   )
 }

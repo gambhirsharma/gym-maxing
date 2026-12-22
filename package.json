@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc -b && vite build",
+    "dev:api": "vite build -c vite.server.config.ts && node server-dist/index.mjs",
+    "build": "tsc -b && tsc -p server && vite build && vite build -c vite.server.config.ts",
+    "build:api": "vite build -c vite.server.config.ts",
     "preview": "vite preview --host"
   },
   "dependencies": {
@@ -13,14 +15,18 @@
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-amplifygen3/postgrest-js": "^1.0.0",
+    "@aws-sdk/credential-providers": "^3.1194.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@phosphor-icons/react": "^2.1.10",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",

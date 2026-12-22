@@ -6,8 +6,8 @@
   },
   "deploy": {
     "install": "pnpm install --frozen-lockfile",
-    "build": "pnpm build",
-    "output_directory": "dist"
+    "build": "pnpm dlx @aws-amplifygen3/adapter-nodejs build --entrypoint server-dist/index.mjs --route /api --static-dir dist",
+    "output_directory": ".amplify"
   },
   "backend": {
     "auth": {
