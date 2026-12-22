@@ -1,0 +1,68 @@
+import { EXERCISE_BY_CODE } from '../muscles'
+import { todayISO, type Overrides, type WeekPlan } from '../plan'
+import { effectiveLoad, type LoggedSet } from './load'
+import type { WorkoutStore } from './store'
+
+export type DataExport = {
+  format: 'gymmaxing-export'
+  version: 1
+  exported_at: string
+  account: { id: string; email?: string; name?: string } | null
+  profile: Record<string, unknown> | null
+  plan: WeekPlan | null
+  plan_overrides: Overrides
+  workout_sets: LoggedSet[]
+}
+
+/** Everything the user has stored, read through the same store the app uses (so RLS applies). */
+export async function collectExport(
+  store: WorkoutStore,
+  extra: { account: DataExport['account']; profile: DataExport['profile'] },
+): Promise<{ data: DataExport | null; error: string | null }> {
+  const [plan, overrides, sets] = await Promise.all([store.loadPlan(), store.loadOverrides(), store.allSets()])
+  const error = plan.error ?? overrides.error ?? sets.error
+  if (error) return { data: null, error }
+  return {
+    data: {
+      format: 'gymmaxing-export',
+      version: 1,
+      exported_at: new Date().toISOString(),
+      ...extra,
+      plan: plan.plan,
+      plan_overrides: overrides.overrides,
+      workout_sets: sets.sets,
+    },
+    error: null,
+  }
+}
+
+const csvCell = (v: unknown) => {
+  const s = v == null ? '' : String(v)
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
+
+/** The workout log as a spreadsheet: one row per set, with exercise names and the effective load. */
+export function setsToCsv(sets: LoggedSet[]): string {
+  const header = ['date', 'exercise_code', 'exercise', 'set', 'reps', 'weight_kg', 'load_type', 'effective_load_kg', 'rpe', 'source', 'logged_at']
+  const rows = sets.map((s) => {
+    const ex = EXERCISE_BY_CODE.get(s.exercise_code)
+    return [
+      s.performed_on, s.exercise_code, ex?.name_en ?? '', s.set_index, s.reps, s.weight_kg, s.load_type,
+      ex ? effectiveLoad(ex, s.weight_kg) : '', s.rpe, s.source, s.created_at,
+    ]
+  })
+  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'
+}
+
+export function download(filename: string, body: string, type: string) {
+  const url = URL.createObjectURL(new Blob([body], { type }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export const exportFilename = (ext: 'json' | 'csv') => `gymmaxing-${todayISO()}.${ext}`

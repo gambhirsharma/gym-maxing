@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeft, Barbell, Check, Ruler, ShieldCheck, SignOut, SlidersHorizontal, Trash, User } from '@phosphor-icons/react'
+import { ArrowLeft, Barbell, Check, Database, DownloadSimple, Ruler, ShieldCheck, SignOut, SlidersHorizontal, Trash, User } from '@phosphor-icons/react'
 import { AuthForm } from './AuthForm'
 import { BrandMark } from '../BrandMark'
 import { backend, friendlyError } from './backend'
@@ -8,6 +8,8 @@ import {
   loadProfile, saveProfile, toDisplayHeight, toDisplayWeight, type Profile, type Units,
 } from './profile'
 import { refreshSession, type SessionState, type SessionUser } from './useSession'
+import { collectExport, download, exportFilename, setsToCsv } from '../log/export'
+import type { WorkoutStore } from '../log/store'
 import './account.css'
 
 export const SECTIONS = [
@@ -15,6 +17,7 @@ export const SECTIONS = [
   { id: 'body', label: 'Body', icon: Ruler, hint: 'Height, weight, age' },
   { id: 'training', label: 'Training', icon: Barbell, hint: 'Goal and schedule' },
   { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal, hint: 'Units' },
+  { id: 'data', label: 'Your data', icon: Database, hint: 'Export everything' },
   { id: 'security', label: 'Account & security', icon: ShieldCheck, hint: 'Password, sign out' },
 ] as const
 export type SectionId = (typeof SECTIONS)[number]['id']
@@ -23,12 +26,13 @@ export const isSection = (s: string): s is SectionId => SECTIONS.some((x) => x.i
 
 type Props = {
   session: SessionState
+  store: WorkoutStore | null
   section: SectionId
   onSection: (s: SectionId) => void
   onClose: () => void
 }
 
-export function AccountPage({ session, section, onSection, onClose }: Props) {
+export function AccountPage({ session, store, section, onSection, onClose }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -65,13 +69,18 @@ export function AccountPage({ session, section, onSection, onClose }: Props) {
         </div>
       )}
       {session.status === 'signed-in' && session.user && (
-        <SignedIn user={session.user} section={section} onSection={onSection} />
+        <SignedIn user={session.user} store={store} section={section} onSection={onSection} />
       )}
     </div>
   )
 }
 
-function SignedIn({ user, section, onSection }: { user: SessionUser; section: SectionId; onSection: (s: SectionId) => void }) {
+function SignedIn({ user, store, section, onSection }: {
+  user: SessionUser
+  store: WorkoutStore | null
+  section: SectionId
+  onSection: (s: SectionId) => void
+}) {
   const [saved, setSaved] = useState<Profile | null>(null)
   const [draft, setDraft] = useState<Profile | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -165,6 +174,8 @@ function SignedIn({ user, section, onSection }: { user: SessionUser; section: Se
         {loadError && <p className="form-msg error" role="alert">{loadError}</p>}
         {!draft ? (
           <p className="muted">Loading your profile…</p>
+        ) : section === 'data' ? (
+          <DataSection user={user} store={store} profile={saved} />
         ) : section === 'security' ? (
           <SecuritySection user={user} onProfileDeleted={() => {
             const fresh = { ...EMPTY_PROFILE, display_name: user.name ?? null }
@@ -453,6 +464,56 @@ function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProf
         </div>
       </Card>
 
+      {msg && <p className={`form-msg ${msg.ok ? 'ok' : 'error'}`} role="status">{msg.text}</p>}
+    </>
+  )
+}
+
+function DataSection({ user, store, profile }: { user: SessionUser; store: WorkoutStore | null; profile: Profile | null }) {
+  const [busy, setBusy] = useState<'json' | 'csv' | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const run = async (kind: 'json' | 'csv') => {
+    if (!store) return
+    setBusy(kind)
+    setMsg(null)
+    const { data, error } = await collectExport(store, {
+      account: { id: user.id, email: user.email, name: user.name },
+      profile,
+    })
+    setBusy(null)
+    if (!data) return setMsg({ ok: false, text: error ?? 'Export failed.' })
+    if (kind === 'json') download(exportFilename('json'), JSON.stringify(data, null, 2), 'application/json')
+    else download(exportFilename('csv'), setsToCsv(data.workout_sets), 'text/csv')
+    const n = data.workout_sets.length
+    setMsg({ ok: true, text: `Exported ${n} logged ${n === 1 ? 'set' : 'sets'}.` })
+  }
+
+  return (
+    <>
+      <SectionHeader title="Your data" description="Download a copy of everything GymMaxing stores about you." />
+      <Card title="Export">
+        <div className="row-actions">
+          <div>
+            <b>Everything (JSON)</b>
+            <small className="muted">Profile, weekly plan, date changes and every logged set. Readable by other apps and AI assistants.</small>
+          </div>
+          <button type="button" className="btn ghost" onClick={() => run('json')} disabled={!store || busy !== null}>
+            <DownloadSimple className="icon" size={15} aria-hidden />
+            {busy === 'json' ? 'Preparing…' : 'JSON'}
+          </button>
+        </div>
+        <div className="row-actions">
+          <div>
+            <b>Workout log (CSV)</b>
+            <small className="muted">One row per set, for Excel, Numbers or Google Sheets.</small>
+          </div>
+          <button type="button" className="btn ghost" onClick={() => run('csv')} disabled={!store || busy !== null}>
+            <DownloadSimple className="icon" size={15} aria-hidden />
+            {busy === 'csv' ? 'Preparing…' : 'CSV'}
+          </button>
+        </div>
+      </Card>
       {msg && <p className={`form-msg ${msg.ok ? 'ok' : 'error'}`} role="status">{msg.text}</p>}
     </>
   )

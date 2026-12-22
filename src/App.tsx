@@ -2,7 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { Vector3, type PerspectiveCamera } from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { ArrowCounterClockwise, Barbell, CaretDown, Moon, Plus, SignIn, X } from '@phosphor-icons/react'
+import { ArrowArcRight, ArrowCounterClockwise, Barbell, CaretDown, CaretUp, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
 import { Body, type HoverInfo } from './Body'
 import {
   EXERCISES,
@@ -11,7 +11,13 @@ import {
   computeActivation,
   type RegionId,
 } from './muscles'
-import { DAYS, DAY_LABEL, DEFAULT_PLAN, loadPlan, savePlan, todayId, type DayId } from './plan'
+import {
+  DEFAULT_PLAN, dayIdOf, fromISODate, isISODate, resolveDay, todayISO, type DayId, type DayPlan, type Overrides,
+} from './plan'
+import { DateStrip } from './log/DateStrip'
+import { ExerciseLogger } from './log/ExerciseLogger'
+import type { LoggedSet, NewSet } from './log/load'
+import { cloudStore, localPlan, localStore, type WorkoutStore } from './log/store'
 import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
 import { useSession } from './account/useSession'
 import { BrandMark } from './BrandMark'
@@ -34,6 +40,11 @@ function useFinePointer() {
 const DAY_FULL: Record<DayId, string> = {
   mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
 }
+const DAY_PLURAL: Record<DayId, string> = {
+  mon: 'Mondays', tue: 'Tuesdays', wed: 'Wednesdays', thu: 'Thursdays', fri: 'Fridays', sat: 'Saturdays', sun: 'Sundays',
+}
+const heroDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 
 /** Eye-level camera aimed at the middle of the body, so it sits in the centre of the viewer. */
 const CAM = { y: 0.98, targetY: 0.93, distance: 3.35 }
@@ -78,8 +89,12 @@ const TOOLTIP_W = 280
 const TOOLTIP_H = 120
 
 export default function App() {
-  const [plan, setPlan] = useState(loadPlan)
-  const [day, setDay] = useState<DayId>(todayId)
+  const [plan, setPlan] = useState(localPlan)
+  const [overrides, setOverrides] = useState<Overrides>({})
+  const [date, setDate] = useState(todayISO)
+  const [daySets, setDaySets] = useState<LoggedSet[]>([])
+  const [openLog, setOpenLog] = useState<string | null>(null)
+  const [syncError, setSyncError] = useState<string | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
   const [hover, setHover] = useState<HoverInfo>(null)
   const [side, setSide] = useState<'front' | 'back'>('front')
@@ -103,18 +118,128 @@ export default function App() {
   const session = useSession()
   const account = useAccountRoute()
 
-  useEffect(() => savePlan(plan), [plan])
-  useEffect(() => setFocus(null), [day])
+  // Signed in: the plan and log live in the backend. Signed out (or no backend): in this browser.
+  const userId = session.status === 'signed-in' ? session.user?.id : undefined
+  const store = useMemo<WorkoutStore | null>(
+    () => (session.status === 'loading' ? null : userId ? cloudStore(userId) : localStore),
+    [session.status, userId],
+  )
+  // The plan as last read from / written to `store`, so loading it doesn't write it straight back.
+  const savedPlan = useRef<{ store: WorkoutStore; json: string } | null>(null)
 
-  const dayPlan = plan[day]
+  useEffect(() => {
+    if (!store) return
+    let alive = true
+    savedPlan.current = null
+    Promise.all([store.loadPlan(), store.loadOverrides()]).then(async ([p, o]) => {
+      if (!alive) return
+      // A new account starts from the plan already in this browser.
+      const next = p.plan ?? (p.error ? null : localPlan())
+      if (next) {
+        if (!p.plan) await store.savePlan(next)
+        savedPlan.current = { store, json: JSON.stringify(next) }
+        setPlan(next)
+      }
+      setOverrides(o.overrides)
+      setSyncError(p.error ?? o.error)
+    })
+    return () => {
+      alive = false
+    }
+  }, [store])
+
+  useEffect(() => {
+    const saved = savedPlan.current
+    if (!store || saved?.store !== store) return
+    const json = JSON.stringify(plan)
+    if (json === saved.json) return
+    // Typing a day name shouldn't send one request per key.
+    const t = setTimeout(async () => {
+      const err = await store.savePlan(plan)
+      if (!err) savedPlan.current = { store, json }
+      setSyncError(err)
+    }, store.kind === 'cloud' ? 600 : 0)
+    return () => clearTimeout(t)
+  }, [plan, store])
+
+  useEffect(() => {
+    if (!store) return
+    let alive = true
+    store.setsOn(date).then(({ sets, error }) => {
+      if (!alive) return
+      setDaySets(sets)
+      if (error) setSyncError(error)
+    })
+    return () => {
+      alive = false
+    }
+  }, [store, date])
+
+  useEffect(() => {
+    setFocus(null)
+    setOpenLog(null)
+  }, [date])
+
+  const dayPlan = resolveDay(plan, overrides, date)
+  const day = dayIdOf(date)
+  const isToday = date === todayISO()
   const dayActivation = useMemo(() => computeActivation(dayPlan.exercises), [dayPlan.exercises])
   const shownActivation = useMemo(
     () => (focus ? computeActivation([focus]) : dayActivation),
     [focus, dayActivation],
   )
 
-  const updateDay = (patch: Partial<typeof dayPlan>) =>
-    setPlan((p) => ({ ...p, [day]: { ...p[day], ...patch } }))
+  const overrideTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  /** Sets (or with null, removes) one date's own session. `debounce` waits for typing to pause before saving. */
+  const writeOverride = (d: string, value: DayPlan | null, debounce = false) => {
+    if (!store) return
+    setOverrides((all) => {
+      const next = { ...all }
+      if (value) next[d] = { date: d, name: value.name.slice(0, 40), exercises: value.exercises }
+      else delete next[d]
+      return next
+    })
+    clearTimeout(overrideTimers.current.get(d))
+    const save = async () => {
+      overrideTimers.current.delete(d)
+      const err = value
+        ? await store.saveOverride({ date: d, name: value.name.slice(0, 40), exercises: value.exercises })
+        : await store.deleteOverride(d)
+      setSyncError(err)
+    }
+    if (debounce && store.kind === 'cloud') overrideTimers.current.set(d, setTimeout(save, 600))
+    else void save()
+  }
+
+  /** Edits the date's own session if it has one, otherwise the weekly plan for that weekday. */
+  const updateDay = (patch: Partial<DayPlan>) => {
+    if (dayPlan.overridden) writeOverride(date, { name: dayPlan.name, exercises: dayPlan.exercises, ...patch }, 'name' in patch)
+    else setPlan((p) => ({ ...p, [day]: { ...p[day], ...patch } }))
+  }
+
+  const moveSession = (to: string) => {
+    if (!isISODate(to) || to === date) return
+    writeOverride(to, { name: dayPlan.name, exercises: dayPlan.exercises })
+    writeOverride(date, { name: `Moved to ${shortDay.format(fromISODate(to))}`.slice(0, 40), exercises: [] })
+    setDate(to)
+  }
+
+  const addSet = async (s: NewSet) => {
+    if (!store) return 'Still loading. Try again in a moment.'
+    const { set, error } = await store.addSet(s)
+    if (set) setDaySets((all) => [...all, set])
+    return error
+  }
+
+  const deleteSet = async (id: string) => {
+    if (!store) return null
+    const error = await store.deleteSet(id)
+    if (!error) setDaySets((all) => all.filter((s) => s.id !== id))
+    return error
+  }
+
+  // Exercises logged on this date that aren't in its plan (e.g. logged from an AI assistant).
+  const extraLogged = [...new Set(daySets.map((s) => s.exercise_code))].filter((c) => !dayPlan.exercises.includes(c))
 
   const setView = (side: 'front' | 'back') => {
     const c = controls.current
@@ -248,20 +373,21 @@ export default function App() {
           )}
         </header>
 
-        <nav className="days">
-          {DAYS.map((d) => (
-            <button key={d} className={d === day ? 'active' : ''} onClick={() => setDay(d)}>
-              <b>{DAY_LABEL[d]}</b>
-              <small>{plan[d].name || '—'}</small>
-              {d === todayId() && <span className="dot" />}
+        <DateStrip date={date} onDate={setDate} plan={plan} overrides={overrides} />
+
+        {syncError && (
+          <p className="form-msg error sync-error" role="alert">
+            {syncError}
+            <button onClick={() => setSyncError(null)} aria-label="Dismiss">
+              <X size={14} aria-hidden />
             </button>
-          ))}
-        </nav>
+          </p>
+        )}
 
         <div className="hero">
           <div className="hero-tags">
-            <span>{DAY_FULL[day]}</span>
-            {day === todayId() && <span>Today</span>}
+            <span>{DAY_FULL[day]} {heroDate.format(fromISODate(date))}</span>
+            {isToday && <span>Today</span>}
           </div>
           <input
             className="day-name"
@@ -274,10 +400,39 @@ export default function App() {
             <b>{dayPlan.exercises.length}</b>
             {dayPlan.exercises.length === 1 ? 'exercise' : 'exercises'}
             <span>· {dayActivation.size} muscle {dayActivation.size === 1 ? 'group' : 'groups'}</span>
+            {daySets.length > 0 && <span>· {daySets.length} {daySets.length === 1 ? 'set' : 'sets'} logged</span>}
           </div>
           <span className="hero-badge" aria-hidden>
             <Barbell size={20} />
           </span>
+        </div>
+
+        <div className="session-bar">
+          <span className="muted">
+            {dayPlan.overridden ? 'Changed for this date only' : `Weekly plan · edits apply to all ${DAY_PLURAL[day]}`}
+          </span>
+          <div className="session-actions">
+            {dayPlan.overridden ? (
+              <button className="pill" onClick={() => writeOverride(date, null)}>
+                <ArrowCounterClockwise size={14} aria-hidden /> Use weekly plan
+              </button>
+            ) : (
+              <button className="pill" onClick={() => writeOverride(date, { name: dayPlan.name, exercises: dayPlan.exercises })}>
+                <NotePencil size={14} aria-hidden /> Change this date only
+              </button>
+            )}
+            {dayPlan.exercises.length > 0 && (
+              <>
+                <label className="pill">
+                  <ArrowArcRight size={14} aria-hidden /> Move to…
+                  <input type="date" aria-label="Move this session to" value="" onChange={(e) => moveSession(e.target.value)} />
+                </label>
+                <button className="pill" onClick={() => writeOverride(date, { name: 'Skipped', exercises: [] })}>
+                  <Prohibit size={14} aria-hidden /> Skip
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {dayPlan.exercises.length > 0 && (
@@ -306,16 +461,19 @@ export default function App() {
           </p>
         )}
         <ul className="exercises">
-          {dayPlan.exercises.map((code) => {
+          {[...dayPlan.exercises, ...extraLogged].map((code) => {
             const ex = EXERCISE_BY_CODE.get(code)
             if (!ex) return null
+            const planned = dayPlan.exercises.includes(code)
+            const logged = daySets.filter((s) => s.exercise_code === code)
+            const open = openLog === code
             return (
-              <li key={code} className={focus === code ? 'focused' : ''}>
+              <li key={code} className={[focus === code ? 'focused' : '', open ? 'open' : ''].join(' ')}>
                 <button className="ex-main" onClick={() => setFocus(focus === code ? null : code)}>
                   <span className="code">{ex.code}</span>
                   <span>
                     <b>{ex.name_en}</b>
-                    <small className="muted">{ex.name_it}</small>
+                    <small className="muted">{planned ? ex.name_it : 'Logged, not in the plan'}</small>
                     <small>
                       <span className="p">{ex.primary.join(', ')}</span>
                       {ex.secondary.length > 0 && <span className="s"> · {ex.secondary.join(', ')}</span>}
@@ -323,15 +481,29 @@ export default function App() {
                   </span>
                 </button>
                 <button
-                  className="remove"
-                  aria-label={`Remove ${ex.name_en}`}
-                  onClick={() => {
-                    if (focus === code) setFocus(null)
-                    updateDay({ exercises: dayPlan.exercises.filter((c) => c !== code) })
-                  }}
+                  className={`log-toggle ${logged.length ? 'has-sets' : ''}`}
+                  aria-expanded={open}
+                  aria-label={`${open ? 'Close' : 'Log sets for'} ${ex.name_en}`}
+                  onClick={() => setOpenLog(open ? null : code)}
                 >
-                  <X className="icon" size={18} aria-hidden />
+                  {logged.length > 0 ? <b>{logged.length}</b> : open ? null : <Plus size={16} aria-hidden />}
+                  {open ? <CaretUp size={14} aria-hidden /> : <span>{logged.length ? (logged.length === 1 ? 'set' : 'sets') : 'Log'}</span>}
                 </button>
+                {planned && (
+                  <button
+                    className="remove"
+                    aria-label={`Remove ${ex.name_en}`}
+                    onClick={() => {
+                      if (focus === code) setFocus(null)
+                      updateDay({ exercises: dayPlan.exercises.filter((c) => c !== code) })
+                    }}
+                  >
+                    <X className="icon" size={18} aria-hidden />
+                  </button>
+                )}
+                {open && store && (
+                  <ExerciseLogger ex={ex} date={date} store={store} sets={logged} onAdd={addSet} onDelete={deleteSet} />
+                )}
               </li>
             )
           })}
@@ -368,7 +540,7 @@ export default function App() {
       </div>
 
       {account.section && (
-        <AccountPage session={session} section={account.section} onSection={account.open} onClose={account.close} />
+        <AccountPage session={session} store={store} section={account.section} onSection={account.open} onClose={account.close} />
       )}
     </div>
   )

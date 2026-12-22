@@ -16,7 +16,11 @@ It's built for people who walk into a gym full of machines and don't know what t
 - 🗓️ **Weekly split planner.** Name each day (Push, Pull, Legs…), add or remove exercises, and see the whole day's muscle coverage at a glance.
 - 🎯 **Single-exercise focus.** Click an exercise to see only the muscles it works.
 - 🏋️ **Gym-specific catalog.** 46 exercises mapped to the real equipment at McFit Roma, with Italian and English names and primary and secondary muscles.
-- 💾 **Saved plans.** Your plan is kept in the browser's local storage, so it's still there when you come back.
+- 📅 **Real dates.** Browse any week or jump to any date. Move a session to another day, skip a day, or change one date without touching the weekly plan.
+- 📝 **Workout log.** Log sets, reps and weight per exercise. After the first set, a row of weight chips is centred on the last weight you used (e.g. 30 kg → 20…50 kg), pre-filled with the last reps, so repeating a set is one tap. Hit 10+ reps on every set last time and it suggests one step heavier. Each exercise shows its last 5 sessions.
+- ⚖️ **Weight counted per machine.** Every exercise has a `load_type`: pin stack, plates per side (+ bar), dumbbell per hand, bodyweight (+ added) or assisted (counterweight).
+- 💾 **Saved plans and logs.** Signed in, your plan and log are stored in your account (Postgres with row level security). Signed out, they stay in this browser.
+- ⬇️ **Export your data.** Account → Your data downloads everything as JSON, or the workout log as CSV.
 
 **Planned** (see the [Roadmap](#roadmap))
 
@@ -80,7 +84,8 @@ pnpm preview    # serves the production build locally
 │   ├── App.tsx             # Layout, day planner, exercise list, 3D viewer
 │   ├── Body.tsx            # Loads the GLB and colors muscle regions by activation
 │   ├── muscles.ts          # Muscle-to-region mapping and activation logic
-│   ├── plan.ts             # Weekly plan model, starter split, local storage
+│   ├── plan.ts             # Weekly plan, per-date overrides, date helpers
+│   ├── log/                # Workout logging: load types, storage (cloud/local), date strip, set logger, export
 │   ├── main.tsx            # React entry point
 │   └── styles.css
 └── index.html
@@ -112,6 +117,18 @@ Add an entry to `data/exercises.json`:
 
 Muscle names must be keys in `MUSCLE_TO_REGIONS` in `src/muscles.ts`.
 
+Each exercise also says how its weight is counted, which drives the set logger:
+
+| `load_type` | Machine | You enter | Effective load |
+|---|---|---|---|
+| `stack` | Pin-selected weight stack, cable | Weight on the pin | as entered |
+| `plates_per_side` | Plate-loaded machine, barbell, EZ bar | Plates on one side | 2 × side + `bar_kg` |
+| `dumbbell_each` | Dumbbells | One dumbbell | 2 × dumbbell |
+| `bodyweight` | Push-ups, dips, crunches | Added weight (0 = none) | added weight |
+| `assisted` | Assisted pull-up/dip | Counterweight | negative counterweight |
+
+Optional fields: `step_kg` (chip and +/- step), `min_kg`, `max_kg`, `bar_kg`.
+
 ### Rebuilding the 3D model (optional)
 
 You only need this to change how the body is split into regions. It requires Python 3 with `numpy`, `trimesh` and `fast-simplification`, plus the BodyParts3D STL files.
@@ -126,8 +143,9 @@ python scripts/build_model.py <cache_dir> public/model/body.glb
 ## Roadmap
 
 - [ ] Deploy on AWS Amplify with a public URL
-- [ ] User accounts and per-user cloud storage for plans and workout logs
-- [ ] Workout logging (sets, reps, weight)
+- [x] User accounts and per-user cloud storage for plans and workout logs
+- [x] Workout logging (sets, reps, weight)
+- [ ] Log workouts and import routines from an AI assistant (MCP server)
 - [ ] Meal photo → calories and macros (Amazon Bedrock), with manual correction
 - [ ] Machine photo → exercise identification and muscle map
 - [ ] Apple Health export upload, plus one wearable integration

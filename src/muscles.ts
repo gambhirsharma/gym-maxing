@@ -10,9 +10,19 @@ export type Exercise = {
   equipment: string
   source: string
   note?: string
+  /** How the weight is counted on this machine (see src/log/load.ts). */
+  load_type: LoadType
+  /** Smallest weight change, in kg, for the entered number. */
+  step_kg: number
+  min_kg?: number
+  max_kg?: number
+  /** Bar or sled weight added to plates_per_side loads. */
+  bar_kg?: number
 }
 
-export const EXERCISES: Exercise[] = data.exercises
+export type LoadType = 'stack' | 'plates_per_side' | 'dumbbell_each' | 'bodyweight' | 'assisted'
+
+export const EXERCISES = data.exercises as Exercise[]
 export const EXERCISE_BY_CODE = new Map(EXERCISES.map((e) => [e.code, e]))
 
 /** Regions that exist as meshes on the 3D body. */
