@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { CheckCircle, Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react'
+import { BrandMark } from '../BrandMark'
 import { backend, friendlyError } from './backend'
 import { refreshSession } from './useSession'
 
@@ -39,7 +41,7 @@ export function AuthForm() {
 
   return (
     <form className="auth-card" onSubmit={submit}>
-      <img className="auth-logo" src="/brand/logo-mark.svg" alt="" width={44} height={48} />
+      <BrandMark className="auth-logo" size={40} />
       <h2>{mode === 'sign-in' ? 'Welcome back' : 'Create your account'}</h2>
       <p className="muted">
         {mode === 'sign-in'
@@ -77,15 +79,15 @@ export function AuthForm() {
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
           />
-          <button type="button" className="link-btn" onClick={() => setShowPw((s) => !s)}>
-            {showPw ? 'Hide' : 'Show'}
+          <button type="button" className="link-btn" onClick={() => setShowPw((s) => !s)} aria-label={showPw ? 'Hide password' : 'Show password'}>
+            {showPw ? <EyeSlash className="icon" size={18} aria-hidden /> : <Eye className="icon" size={18} aria-hidden />}
           </button>
         </div>
         {mode === 'sign-up' && <small className="muted">At least 8 characters.</small>}
       </label>
 
-      {error && <p className="form-msg error" role="alert">{error}</p>}
-      {notice && <p className="form-msg ok" role="status">{notice}</p>}
+      {error && <p className="form-msg error" role="alert"><WarningCircle className="icon" size={15} aria-hidden /> {error}</p>}
+      {notice && <p className="form-msg ok" role="status"><CheckCircle className="icon" size={15} aria-hidden /> {notice}</p>}
 
       <button className="btn primary block" type="submit" disabled={busy}>
         {busy ? 'Please wait…' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
