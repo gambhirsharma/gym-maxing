@@ -1,0 +1,587 @@
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { AuthForm } from './AuthForm'
+import { backend, friendlyError } from './backend'
+import {
+  EMPTY_PROFILE, GOALS, LEVELS, SEXES, bmi, deleteProfile, fromDisplayHeight, fromDisplayWeight,
+  loadProfile, saveProfile, toDisplayHeight, toDisplayWeight, type Profile, type Units,
+} from './profile'
+import { refreshSession, type SessionState, type SessionUser } from './useSession'
+import './account.css'
+
+export const SECTIONS = [
+  { id: 'profile', label: 'Profile', icon: '👤', hint: 'Name and home gym' },
+  { id: 'body', label: 'Body', icon: '📏', hint: 'Height, weight, age' },
+  { id: 'training', label: 'Training', icon: '🏋️', hint: 'Goal and schedule' },
+  { id: 'preferences', label: 'Preferences', icon: '⚙️', hint: 'Units' },
+  { id: 'security', label: 'Account & security', icon: '🔒', hint: 'Password, sign out' },
+] as const
+export type SectionId = (typeof SECTIONS)[number]['id']
+
+export const isSection = (s: string): s is SectionId => SECTIONS.some((x) => x.id === s)
+
+type Props = {
+  session: SessionState
+  section: SectionId
+  onSection: (s: SectionId) => void
+  onClose: () => void
+}
+
+export function AccountPage({ session, section, onSection, onClose }: Props) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div className="account-page" role="dialog" aria-modal="true" aria-label="Account">
+      <header className="account-topbar">
+        <button className="back-btn" onClick={onClose} aria-label="Back to plan">
+          <span aria-hidden>←</span> Plan
+        </button>
+        <div className="account-title">
+          <img src="/brand/logo-mark.svg" alt="" width={22} height={24} />
+          <span>Account</span>
+        </div>
+        <span className="topbar-spacer" />
+      </header>
+
+      {session.status === 'loading' && <div className="account-center muted">Checking sign-in…</div>}
+      {session.status === 'disabled' && (
+        <div className="account-center">
+          <div className="auth-card">
+            <h2>Accounts unavailable</h2>
+            <p className="muted">
+              No backend is configured. Start the app with <code>aws amplifygen3 local run</code> to enable sign-in.
+            </p>
+          </div>
+        </div>
+      )}
+      {session.status === 'signed-out' && (
+        <div className="account-center">
+          <AuthForm />
+        </div>
+      )}
+      {session.status === 'signed-in' && session.user && (
+        <SignedIn user={session.user} section={section} onSection={onSection} />
+      )}
+    </div>
+  )
+}
+
+function SignedIn({ user, section, onSection }: { user: SessionUser; section: SectionId; onSection: (s: SectionId) => void }) {
+  const [saved, setSaved] = useState<Profile | null>(null)
+  const [draft, setDraft] = useState<Profile | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    loadProfile(user.id).then(({ profile, error }) => {
+      if (!alive) return
+      setLoadError(error)
+      const p = profile ?? { ...EMPTY_PROFILE, display_name: user.name ?? null }
+      setSaved(p)
+      setDraft(p)
+    })
+    return () => {
+      alive = false
+    }
+  }, [user.id, user.name])
+
+  const dirty = useMemo(() => JSON.stringify(saved) !== JSON.stringify(draft), [saved, draft])
+
+  // Warn before closing the tab with unsaved changes.
+  useEffect(() => {
+    if (!dirty) return
+    const h = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', h)
+    return () => window.removeEventListener('beforeunload', h)
+  }, [dirty])
+
+  const set = <K extends keyof Profile>(k: K, v: Profile[K]) => {
+    setSaveMsg(null)
+    setDraft((d) => (d ? { ...d, [k]: v } : d))
+  }
+
+  const save = async (e?: FormEvent) => {
+    e?.preventDefault()
+    if (!draft) return
+    setSaving(true)
+    setSaveMsg(null)
+    const error = await saveProfile(user.id, draft)
+    // Keep the sign-in name in step with the display name (used by the header avatar).
+    if (!error && draft.display_name && draft.display_name !== user.name) {
+      await backend().auth.updateUser({ name: draft.display_name })
+      await refreshSession()
+    }
+    setSaving(false)
+    if (error) setSaveMsg({ ok: false, text: error })
+    else {
+      setSaved(draft)
+      setSaveMsg({ ok: true, text: 'Changes saved.' })
+    }
+  }
+
+  const name = draft?.display_name || user.name || user.email?.split('@')[0] || 'Athlete'
+  const completeness = draft ? profileCompleteness(draft) : 0
+
+  return (
+    <div className="account-body">
+      <nav className="account-nav" aria-label="Account sections">
+        <div className="nav-profile">
+          <Avatar name={name} size="lg" />
+          <div className="nav-profile-text">
+            <b>{name}</b>
+            <small className="muted">{user.email}</small>
+          </div>
+        </div>
+        <div className="completeness" title="How much of your profile is filled in">
+          <div className="completeness-label">
+            <span>Profile</span>
+            <span>{completeness}%</span>
+          </div>
+          <div className="meter"><i style={{ width: `${completeness}%` }} /></div>
+        </div>
+        <ul>
+          {SECTIONS.map((s) => (
+            <li key={s.id}>
+              <button className={section === s.id ? 'active' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => onSection(s.id)}>
+                <span className="nav-icon" aria-hidden>{s.icon}</span>
+                <span className="nav-text">
+                  <b>{s.label}</b>
+                  <small>{s.hint}</small>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <main className="account-content">
+        {loadError && <p className="form-msg error" role="alert">{loadError}</p>}
+        {!draft ? (
+          <p className="muted">Loading your profile…</p>
+        ) : section === 'security' ? (
+          <SecuritySection user={user} onProfileDeleted={() => {
+            const fresh = { ...EMPTY_PROFILE, display_name: user.name ?? null }
+            setSaved(fresh)
+            setDraft(fresh)
+          }} />
+        ) : (
+          <form onSubmit={save} className="section-form">
+            {section === 'profile' && <ProfileSection user={user} draft={draft} set={set} name={name} />}
+            {section === 'body' && <BodySection draft={draft} set={set} />}
+            {section === 'training' && <TrainingSection draft={draft} set={set} />}
+            {section === 'preferences' && <PreferencesSection draft={draft} set={set} />}
+
+            <div className={`save-bar ${dirty || saveMsg ? 'show' : ''}`} aria-live="polite">
+              {saveMsg ? (
+                <span className={saveMsg.ok ? 'ok' : 'error'}>{saveMsg.text}</span>
+              ) : (
+                <span>You have unsaved changes</span>
+              )}
+              {dirty && (
+                <div className="save-actions">
+                  <button type="button" className="btn ghost" onClick={() => { setDraft(saved); setSaveMsg(null) }} disabled={saving}>
+                    Discard
+                  </button>
+                  <button type="submit" className="btn primary" disabled={saving}>
+                    {saving ? 'Saving…' : 'Save changes'}
+                  </button>
+                </div>
+              )}
+            </div>
+          </form>
+        )}
+      </main>
+    </div>
+  )
+}
+
+type SectionProps = { draft: Profile; set: <K extends keyof Profile>(k: K, v: Profile[K]) => void }
+
+function ProfileSection({ user, draft, set, name }: SectionProps & { user: SessionUser; name: string }) {
+  const goal = GOALS.find(([v]) => v === draft.goal)?.[1]
+  const level = LEVELS.find(([v]) => v === draft.experience)?.[1]
+  const b = bmi(draft.height_cm, draft.weight_kg)
+  return (
+    <>
+      <div className="profile-hero">
+        <Avatar name={name} size="xl" />
+        <div>
+          <h2>{name}</h2>
+          <p className="muted">{user.email}</p>
+          <div className="hero-chips">
+            {goal && <span className="tag">{goal}</span>}
+            {level && <span className="tag">{level}</span>}
+            {draft.training_days != null && <span className="tag">{draft.training_days}× / week</span>}
+            {b && <span className="tag">BMI {b}</span>}
+          </div>
+        </div>
+      </div>
+
+      <Card title="Public profile" description="How you appear in GymMaxing.">
+        <label className="field">
+          <span>Display name</span>
+          <input value={draft.display_name ?? ''} maxLength={60} onChange={(e) => set('display_name', text(e.target.value))} autoComplete="nickname" />
+        </label>
+        <label className="field">
+          <span>Home gym</span>
+          <input value={draft.home_gym ?? ''} maxLength={80} placeholder="Where do you usually train?" onChange={(e) => set('home_gym', text(e.target.value))} />
+          <small className="muted">Used later to match exercises to the machines you have.</small>
+        </label>
+      </Card>
+    </>
+  )
+}
+
+function BodySection({ draft, set }: SectionProps) {
+  const u = draft.units
+  const b = bmi(draft.height_cm, draft.weight_kg)
+  const thisYear = new Date().getFullYear()
+  const age = draft.birth_year ? thisYear - draft.birth_year : null
+  const hIn = u === 'imperial' ? toDisplayHeight(draft.height_cm, u) : null
+  return (
+    <>
+      <SectionHeader title="Body" description="Used for calorie and load estimates. Only you can see this." />
+      <Card title="Measurements">
+        <div className="grid-2">
+          <UnitNumberField
+            label={`Height (${u === 'metric' ? 'cm' : 'in'})`}
+            value={draft.height_cm}
+            units={u}
+            toDisplay={toDisplayHeight}
+            fromDisplay={fromDisplayHeight}
+            min={u === 'metric' ? 50 : 20}
+            max={u === 'metric' ? 260 : 102}
+            onChange={(v) => set('height_cm', v)}
+            hint={hIn ? `${Math.floor(hIn / 12)}′ ${Math.round(hIn % 12)}″` : undefined}
+          />
+          <UnitNumberField
+            label={`Weight (${u === 'metric' ? 'kg' : 'lb'})`}
+            value={draft.weight_kg}
+            units={u}
+            toDisplay={toDisplayWeight}
+            fromDisplay={fromDisplayWeight}
+            min={u === 'metric' ? 20 : 44}
+            max={u === 'metric' ? 400 : 880}
+            onChange={(v) => set('weight_kg', v)}
+          />
+        </div>
+        {b && (
+          <div className="stat-row">
+            <div className="stat"><small>BMI</small><b>{b}</b><small className="muted">{bmiLabel(b)}</small></div>
+            {age != null && <div className="stat"><small>Age</small><b>{age}</b><small className="muted">years</small></div>}
+          </div>
+        )}
+      </Card>
+      <Card title="About you">
+        <div className="grid-2">
+          <label className="field">
+            <span>Year of birth</span>
+            <input
+              type="number" inputMode="numeric" min={thisYear - 100} max={thisYear - 10} placeholder="e.g. 1995"
+              value={draft.birth_year ?? ''} onChange={(e) => set('birth_year', num(e.target.value))}
+            />
+          </label>
+          <label className="field">
+            <span>Sex</span>
+            <select value={draft.sex ?? ''} onChange={(e) => set('sex', text(e.target.value))}>
+              <option value="">Not set</option>
+              {SEXES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+        </div>
+      </Card>
+    </>
+  )
+}
+
+function TrainingSection({ draft, set }: SectionProps) {
+  return (
+    <>
+      <SectionHeader title="Training" description="Tell us what you train for and how often." />
+      <Card title="Main goal">
+        <div className="choice-grid">
+          {GOALS.map(([v, l]) => (
+            <button type="button" key={v} className={`choice ${draft.goal === v ? 'active' : ''}`} aria-pressed={draft.goal === v} onClick={() => set('goal', draft.goal === v ? null : v)}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </Card>
+      <Card title="Experience">
+        <div className="choice-grid three">
+          {LEVELS.map(([v, l, d]) => (
+            <button type="button" key={v} className={`choice ${draft.experience === v ? 'active' : ''}`} aria-pressed={draft.experience === v} onClick={() => set('experience', draft.experience === v ? null : v)}>
+              <b>{l}</b>
+              <small>{d}</small>
+            </button>
+          ))}
+        </div>
+      </Card>
+      <Card title="Schedule">
+        <div className="field">
+          <span>Training days per week</span>
+          <div className="day-picker" role="radiogroup" aria-label="Training days per week">
+            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <button type="button" key={n} role="radio" aria-checked={draft.training_days === n} className={draft.training_days === n ? 'active' : ''} onClick={() => set('training_days', draft.training_days === n ? null : n)}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="field">
+          <span>Typical session length</span>
+          <select value={draft.session_minutes ?? ''} onChange={(e) => set('session_minutes', num(e.target.value))}>
+            <option value="">Not set</option>
+            {[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} minutes</option>)}
+          </select>
+        </label>
+      </Card>
+    </>
+  )
+}
+
+function PreferencesSection({ draft, set }: SectionProps) {
+  const opts: [Units, string, string][] = [
+    ['metric', 'Metric', 'kg · cm'],
+    ['imperial', 'Imperial', 'lb · in'],
+  ]
+  return (
+    <>
+      <SectionHeader title="Preferences" description="How GymMaxing shows things to you." />
+      <Card title="Units" description="Your measurements are converted automatically.">
+        <div className="choice-grid">
+          {opts.map(([v, l, d]) => (
+            <button type="button" key={v} className={`choice ${draft.units === v ? 'active' : ''}`} aria-pressed={draft.units === v} onClick={() => set('units', v)}>
+              <b>{l}</b>
+              <small>{d}</small>
+            </button>
+          ))}
+        </div>
+      </Card>
+    </>
+  )
+}
+
+function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProfileDeleted: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const run = async (key: string, fn: () => Promise<string | null>, okText?: string) => {
+    setBusy(key)
+    setMsg(null)
+    const err = await fn()
+    setBusy(null)
+    if (err) setMsg({ ok: false, text: err })
+    else if (okText) setMsg({ ok: true, text: okText })
+  }
+
+  const signOut = () =>
+    run('signout', async () => {
+      const { error } = await backend().auth.signOut()
+      if (!error) await refreshSession()
+      return friendlyError(error)
+    })
+
+  const signOutEverywhere = () =>
+    confirm('Sign out on every device, including this one?') &&
+    run('all', async () => {
+      const { error } = await backend().auth.revokeSessions()
+      await refreshSession()
+      return friendlyError(error)
+    })
+
+  const removeProfile = () =>
+    confirm('Delete your profile, body and training details? Your sign-in stays. This can’t be undone.') &&
+    run('delete', async () => {
+      const err = await deleteProfile(user.id)
+      if (!err) onProfileDeleted()
+      return err
+    }, 'Your profile data was deleted.')
+
+  return (
+    <>
+      <SectionHeader title="Account & security" description="Manage how you sign in." />
+      <Card title="Sign-in">
+        <div className="kv">
+          <span className="muted">Email</span>
+          <b>{user.email ?? '—'}</b>
+        </div>
+      </Card>
+
+      <ChangePassword />
+
+      <Card title="Sessions">
+        <div className="row-actions">
+          <div>
+            <b>Sign out</b>
+            <small className="muted">Sign out of GymMaxing on this device.</small>
+          </div>
+          <button type="button" className="btn ghost" onClick={signOut} disabled={busy !== null}>
+            {busy === 'signout' ? 'Signing out…' : 'Sign out'}
+          </button>
+        </div>
+        <div className="row-actions">
+          <div>
+            <b>Sign out everywhere</b>
+            <small className="muted">Ends every session, on all your devices.</small>
+          </div>
+          <button type="button" className="btn ghost" onClick={signOutEverywhere} disabled={busy !== null}>
+            {busy === 'all' ? 'Signing out…' : 'Sign out all'}
+          </button>
+        </div>
+      </Card>
+
+      <Card title="Danger zone" tone="danger">
+        <div className="row-actions">
+          <div>
+            <b>Delete profile data</b>
+            <small className="muted">Removes your profile, body and training details. To close your account completely, contact the app owner.</small>
+          </div>
+          <button type="button" className="btn danger" onClick={removeProfile} disabled={busy !== null}>
+            {busy === 'delete' ? 'Deleting…' : 'Delete data'}
+          </button>
+        </div>
+      </Card>
+
+      {msg && <p className={`form-msg ${msg.ok ? 'ok' : 'error'}`} role="status">{msg.text}</p>}
+    </>
+  )
+}
+
+function ChangePassword() {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [confirmPw, setConfirmPw] = useState('')
+  const [others, setOthers] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (next !== confirmPw) return setMsg({ ok: false, text: 'The new passwords don’t match.' })
+    if (next === current) return setMsg({ ok: false, text: 'Choose a password different from your current one.' })
+    setBusy(true)
+    setMsg(null)
+    const { error } = await backend().auth.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: others })
+    setBusy(false)
+    if (error) {
+      setMsg({ ok: false, text: error.code === 'INVALID_PASSWORD' || error.code === 'INVALID_EMAIL_OR_PASSWORD' ? 'Your current password is wrong.' : friendlyError(error)! })
+    } else {
+      setCurrent('')
+      setNext('')
+      setConfirmPw('')
+      setMsg({ ok: true, text: 'Password changed.' })
+    }
+  }
+
+  return (
+    <Card title="Change password">
+      <form className="stack" onSubmit={submit}>
+        <label className="field">
+          <span>Current password</span>
+          <input type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </label>
+        <div className="grid-2">
+          <label className="field">
+            <span>New password</span>
+            <input type="password" required minLength={8} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>Confirm new password</span>
+            <input type="password" required minLength={8} autoComplete="new-password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} />
+          </label>
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} />
+          Sign out of my other devices
+        </label>
+        {msg && <p className={`form-msg ${msg.ok ? 'ok' : 'error'}`} role="status">{msg.text}</p>}
+        <div>
+          <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+// ---------- Small building blocks ----------
+
+export function Avatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'lg' | 'xl' }) {
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?'
+  return <span className={`avatar ${size}`} aria-hidden>{initials}</span>
+}
+
+function SectionHeader({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="section-header">
+      <h2>{title}</h2>
+      <p className="muted">{description}</p>
+    </div>
+  )
+}
+
+function Card({ title, description, tone, children }: { title: string; description?: string; tone?: 'danger'; children: ReactNode }) {
+  return (
+    <section className={`card ${tone ?? ''}`}>
+      <div className="card-head">
+        <h3>{title}</h3>
+        {description && <p className="muted">{description}</p>}
+      </div>
+      <div className="card-body">{children}</div>
+    </section>
+  )
+}
+
+/** A number input shown in the user's units, stored metric. Keeps what the user typed while typing. */
+function UnitNumberField(props: {
+  label: string
+  value: number | null
+  units: Units
+  toDisplay: (v: number | null, u: Units) => number | null
+  fromDisplay: (v: number | null, u: Units) => number | null
+  min: number
+  max: number
+  onChange: (metric: number | null) => void
+  hint?: string
+}) {
+  const { label, value, units, toDisplay, fromDisplay, min, max, onChange, hint } = props
+  const [textValue, setTextValue] = useState(() => toDisplay(value, units)?.toString() ?? '')
+  useEffect(() => {
+    // Re-sync only when the stored value no longer matches what's typed (units switched, discard).
+    if (fromDisplay(num(textValue), units) !== value) setTextValue(toDisplay(value, units)?.toString() ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, units])
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <input
+        type="number" inputMode="decimal" step={0.1} min={min} max={max} value={textValue}
+        onChange={(e) => {
+          setTextValue(e.target.value)
+          onChange(fromDisplay(num(e.target.value), units))
+        }}
+      />
+      {hint && <small className="muted">{hint}</small>}
+    </label>
+  )
+}
+
+const text = (v: string) => (v.trim() === '' ? null : v)
+const num = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? null : Number(v))
+
+function bmiLabel(b: number) {
+  if (b < 18.5) return 'Underweight'
+  if (b < 25) return 'Healthy range'
+  if (b < 30) return 'Overweight'
+  return 'Obese range'
+}
+
+function profileCompleteness(p: Profile) {
+  const fields: (keyof Profile)[] = ['display_name', 'home_gym', 'goal', 'experience', 'training_days', 'session_minutes', 'sex', 'birth_year', 'height_cm', 'weight_kg']
+  return Math.round((fields.filter((f) => p[f] != null && p[f] !== '').length / fields.length) * 100)
+}

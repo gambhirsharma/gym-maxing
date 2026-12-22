@@ -11,6 +11,8 @@ import {
   type RegionId,
 } from './muscles'
 import { DAYS, DAY_LABEL, DEFAULT_PLAN, loadPlan, savePlan, todayId, type DayId } from './plan'
+import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
+import { useSession } from './account/useSession'
 
 const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']
 
@@ -37,6 +39,8 @@ export default function App() {
   const [hover, setHover] = useState<HoverInfo>(null)
   const controls = useRef<OrbitControlsImpl>(null)
   const finePointer = useFinePointer()
+  const session = useSession()
+  const account = useAccountRoute()
 
   useEffect(() => savePlan(plan), [plan])
   useEffect(() => setFocus(null), [day])
@@ -68,7 +72,7 @@ export default function App() {
   return (
     <div className="app">
       <section className="viewer">
-        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 1.0, 2.9], fov: 38 }} onPointerMissed={() => setHover(null)}>
+        <Canvas shadows dpr={[1, 2]} frameloop={account.section ? "never" : "always"} camera={{ position: [0, 1.0, 2.9], fov: 38 }} onPointerMissed={() => setHover(null)}>
           <color attach="background" args={['#0f1218']} />
           <hemisphereLight args={['#dfe7ff', '#1a1d24', 1.1]} />
           <directionalLight position={[2, 4, 3]} intensity={1.7} castShadow />
@@ -144,7 +148,22 @@ export default function App() {
           <h1>
             Gym<span>Maxing</span>
           </h1>
-          <span className="brand-gym">McFit Roma</span>
+          {session.status !== 'disabled' && (
+            <button
+              className={`account-btn ${session.status === 'signed-in' ? 'signed-in' : ''}`}
+              onClick={() => account.open()}
+              aria-label={session.status === 'signed-in' ? 'Open your account' : 'Sign in'}
+              title={session.status === 'signed-in' ? 'Account & settings' : 'Sign in'}
+            >
+              {session.status === 'signed-in' ? (
+                <Avatar name={session.user?.name || session.user?.email || '?'} />
+              ) : session.status === 'loading' ? (
+                <span className="account-btn-spinner" aria-hidden />
+              ) : (
+                'Sign in'
+              )}
+            </button>
+          )}
         </header>
 
         <nav className="days">
@@ -241,8 +260,56 @@ export default function App() {
           Reset week to starter plan
         </button>
       </aside>
+
+      {account.section && (
+        <AccountPage session={session} section={account.section} onSection={account.open} onClose={account.close} />
+      )}
     </div>
   )
+}
+
+/** `#/account/<section>` opens the account page, so the browser back button closes it. */
+function useAccountRoute() {
+  const read = (): SectionId | null => {
+    const m = window.location.hash.match(/^#\/account(?:\/([\w-]+))?/)
+    if (!m) return null
+    return m[1] && isSection(m[1]) ? m[1] : 'profile'
+  }
+  const [section, setSection] = useState(read)
+  // True when opening the page added a history entry we can go back over.
+  const pushed = useRef(false)
+  useEffect(() => {
+    const onHash = () => {
+      const s = read()
+      if (!s) pushed.current = false
+      setSection(s)
+    }
+    window.addEventListener('hashchange', onHash)
+    window.addEventListener('popstate', onHash)
+    return () => {
+      window.removeEventListener('hashchange', onHash)
+      window.removeEventListener('popstate', onHash)
+    }
+  }, [])
+  return {
+    section,
+    open: (s: SectionId = 'profile') => {
+      if (section) history.replaceState(null, '', `#/account/${s}`)
+      else {
+        history.pushState(null, '', `#/account/${s}`)
+        pushed.current = true
+      }
+      setSection(s)
+    },
+    close: () => {
+      if (pushed.current) {
+        history.back() // popstate clears `section`
+      } else {
+        history.replaceState(null, '', window.location.pathname + window.location.search)
+        setSection(null)
+      }
+    },
+  }
 }
 
 function MuscleChip({ region, level }: { region: RegionId; level: 1 | 2 }) {
