@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowLeft, Check, Dumbbell, LogOut, Ruler, ShieldCheck, SlidersHorizontal, Trash2, User } from 'lucide-react'
 import { AuthForm } from './AuthForm'
+import { BrandMark } from '../BrandMark'
 import { backend, friendlyError } from './backend'
 import {
   EMPTY_PROFILE, GOALS, LEVELS, SEXES, bmi, deleteProfile, fromDisplayHeight, fromDisplayWeight,
@@ -9,11 +11,11 @@ import { refreshSession, type SessionState, type SessionUser } from './useSessio
 import './account.css'
 
 export const SECTIONS = [
-  { id: 'profile', label: 'Profile', icon: '👤', hint: 'Name and home gym' },
-  { id: 'body', label: 'Body', icon: '📏', hint: 'Height, weight, age' },
-  { id: 'training', label: 'Training', icon: '🏋️', hint: 'Goal and schedule' },
-  { id: 'preferences', label: 'Preferences', icon: '⚙️', hint: 'Units' },
-  { id: 'security', label: 'Account & security', icon: '🔒', hint: 'Password, sign out' },
+  { id: 'profile', label: 'Profile', icon: User, hint: 'Name and home gym' },
+  { id: 'body', label: 'Body', icon: Ruler, hint: 'Height, weight, age' },
+  { id: 'training', label: 'Training', icon: Dumbbell, hint: 'Goal and schedule' },
+  { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal, hint: 'Units' },
+  { id: 'security', label: 'Account & security', icon: ShieldCheck, hint: 'Password, sign out' },
 ] as const
 export type SectionId = (typeof SECTIONS)[number]['id']
 
@@ -37,10 +39,10 @@ export function AccountPage({ session, section, onSection, onClose }: Props) {
     <div className="account-page" role="dialog" aria-modal="true" aria-label="Account">
       <header className="account-topbar">
         <button className="back-btn" onClick={onClose} aria-label="Back to plan">
-          <span aria-hidden>←</span> Plan
+          <ArrowLeft className="icon" size={18} aria-hidden /> Plan
         </button>
         <div className="account-title">
-          <img src="/brand/logo-mark.svg" alt="" width={22} height={24} />
+          <BrandMark size={22} />
           <span>Account</span>
         </div>
         <span className="topbar-spacer" />
@@ -148,7 +150,7 @@ function SignedIn({ user, section, onSection }: { user: SessionUser; section: Se
           {SECTIONS.map((s) => (
             <li key={s.id}>
               <button className={section === s.id ? 'active' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => onSection(s.id)}>
-                <span className="nav-icon" aria-hidden>{s.icon}</span>
+                <s.icon className="icon nav-icon" size={17} aria-hidden />
                 <span className="nav-text">
                   <b>{s.label}</b>
                   <small>{s.hint}</small>
@@ -188,6 +190,7 @@ function SignedIn({ user, section, onSection }: { user: SessionUser; section: Se
                     Discard
                   </button>
                   <button type="submit" className="btn primary" disabled={saving}>
+                    {!saving && <Check className="icon" size={16} aria-hidden />}
                     {saving ? 'Saving…' : 'Save changes'}
                   </button>
                 </div>
@@ -422,6 +425,7 @@ function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProf
             <small className="muted">Sign out of GymMaxing on this device.</small>
           </div>
           <button type="button" className="btn ghost" onClick={signOut} disabled={busy !== null}>
+            <LogOut className="icon" size={15} aria-hidden />
             {busy === 'signout' ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
@@ -443,6 +447,7 @@ function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProf
             <small className="muted">Removes your profile, body and training details. To close your account completely, contact the app owner.</small>
           </div>
           <button type="button" className="btn danger" onClick={removeProfile} disabled={busy !== null}>
+            <Trash2 className="icon" size={15} aria-hidden />
             {busy === 'delete' ? 'Deleting…' : 'Delete data'}
           </button>
         </div>

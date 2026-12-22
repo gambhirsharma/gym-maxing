@@ -4,7 +4,7 @@
 
 <p align="center"><em>Train the right muscle, on the right machine, on the right day.</em></p>
 
-GymMaxing shows your weekly training plan on an interactive **3D human body**. Pick a day and the muscles it trains light up: red for primary movers, amber for assisting muscles. Click any exercise to see exactly what that one machine works. Hover over a muscle to see which exercises hit it.
+GymMaxing shows your weekly training plan on an interactive **3D human body**. Pick a day and the muscles it trains light up: copper for primary movers, sage for assisting muscles. Click any exercise to see exactly what that one machine works. Hover over a muscle to see which exercises hit it.
 
 It's built for people who walk into a gym full of machines and don't know what to train, or what a machine actually does.
 
@@ -137,17 +137,22 @@ python scripts/build_model.py <cache_dir> public/model/body.glb
 
 ## Brand
 
-The logo is the **Hex Rank-Up** mark: a hex weight plate with stacked chevrons for "leveling up". Its colors are the same ones the app uses for muscles.
+The logo is the **Hex Rank-Up** mark: a hex weight plate with stacked chevrons for "leveling up". In the app it is drawn inline (`src/BrandMark.tsx`) in the same colors the app uses for muscles.
+
+The app theme is **Chalk & Iron**, defined as CSS variables in `src/styles.css`. Buttons and fills are solid colors, with no gradients.
 
 | Token | Hex | Used for |
 |---|---|---|
-| `--brand-red` | `#ef4444` | Top chevron, "Maxing", primary muscles |
-| `--brand-amber` | `#f5a524` | Middle chevron, secondary muscles |
-| `--brand-slate` | `#4b5466` | Hex outline, base chevron |
-| `--panel` | `#161a22` | Icon background |
-| `--bg` | `#0f1218` | Page background, theme color |
+| `--copper` | `#d97736` | Top chevron, "Maxing", primary muscles, main buttons, selection |
+| `--sage` | `#7fa878` | Middle chevron, secondary muscles, success messages |
+| `--line-strong` | `#4a4a44` | Hex outline, base chevron, hover borders |
+| `--text` | `#eaebe3` | Chalk-white text |
+| `--surface` | `#1e1e1c` | Cards and inputs |
+| `--bg` | `#141413` | Page background, theme color |
 
-The source files are in `public/logo.svg` and `public/brand/*.svg`. The PNG icons are rendered from them, for example `rsvg-convert -w 512 -h 512 public/logo.svg -o public/brand/icon-512.png`.
+Icons come from [`lucide-react`](https://lucide.dev).
+
+The static brand files (favicon, PWA icons, social images) and the landing page in `docs/` still use the earlier red and amber palette. The source files are in `public/logo.svg` and `public/brand/*.svg`. The PNG icons are rendered from them, for example `rsvg-convert -w 512 -h 512 public/logo.svg -o public/brand/icon-512.png`.
 
 ## Credits and licenses
 

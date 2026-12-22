@@ -1,7 +1,7 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { ChevronDown, LogIn, Moon, Plus, RotateCcw, X } from 'lucide-react'
 import { Body, type HoverInfo } from './Body'
 import {
   EXERCISES,
@@ -13,6 +13,7 @@ import {
 import { DAYS, DAY_LABEL, DEFAULT_PLAN, loadPlan, savePlan, todayId, type DayId } from './plan'
 import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
 import { useSession } from './account/useSession'
+import { BrandMark } from './BrandMark'
 
 const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']
 
@@ -37,7 +38,7 @@ export default function App() {
   const [day, setDay] = useState<DayId>(todayId)
   const [focus, setFocus] = useState<string | null>(null)
   const [hover, setHover] = useState<HoverInfo>(null)
-  const controls = useRef<OrbitControlsImpl>(null)
+  const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const finePointer = useFinePointer()
   const session = useSession()
   const account = useAccountRoute()
@@ -73,11 +74,11 @@ export default function App() {
     <div className="app">
       <section className="viewer">
         <Canvas shadows dpr={[1, 2]} frameloop={account.section ? "never" : "always"} camera={{ position: [0, 1.0, 2.9], fov: 38 }} onPointerMissed={() => setHover(null)}>
-          <color attach="background" args={['#0f1218']} />
-          <hemisphereLight args={['#dfe7ff', '#1a1d24', 1.1]} />
+          <color attach="background" args={['#141413']} />
+          <hemisphereLight args={['#f3efe6', '#1c1c1a', 1.1]} />
           <directionalLight position={[2, 4, 3]} intensity={1.7} castShadow />
           <directionalLight position={[-2, 3, -3]} intensity={1.4} />
-          <directionalLight position={[-3, 1, 1]} intensity={0.4} color="#9db4ff" />
+          <directionalLight position={[-3, 1, 1]} intensity={0.4} color="#f0d9c4" />
           <Suspense fallback={null}>
             <Body activation={shownActivation} hovered={hover?.region ?? null} onHover={setHover} />
           </Suspense>
@@ -99,9 +100,9 @@ export default function App() {
         </div>
 
         <div className="legend">
-          <span><i style={{ background: '#ef4444' }} /> Primary</span>
-          <span><i style={{ background: '#f5a524' }} /> Secondary</span>
-          <span><i style={{ background: '#7b859c' }} /> Not used</span>
+          <span><i className="p" /> Primary</span>
+          <span><i className="s" /> Secondary</span>
+          <span><i className="n" /> Not used</span>
         </div>
 
         {focus && (
@@ -144,7 +145,7 @@ export default function App() {
 
       <aside className="panel">
         <header className="brand">
-          <img className="brand-mark" src="/brand/logo-mark.svg" alt="" width={30} height={33} />
+          <BrandMark className="brand-mark" />
           <h1>
             Gym<span>Maxing</span>
           </h1>
@@ -160,7 +161,9 @@ export default function App() {
               ) : session.status === 'loading' ? (
                 <span className="account-btn-spinner" aria-hidden />
               ) : (
-                'Sign in'
+                <>
+                  <LogIn className="icon" size={15} aria-hidden /> Sign in
+                </>
               )}
             </button>
           )}
@@ -203,7 +206,11 @@ export default function App() {
         )}
 
         <h3>Exercises ({dayPlan.exercises.length})</h3>
-        {dayPlan.exercises.length === 0 && <p className="muted">Rest day — add an exercise below.</p>}
+        {dayPlan.exercises.length === 0 && (
+          <p className="muted empty">
+            <Moon className="icon" size={16} aria-hidden /> Rest day. Add an exercise below.
+          </p>
+        )}
         <ul className="exercises">
           {dayPlan.exercises.map((code) => {
             const ex = EXERCISE_BY_CODE.get(code)
@@ -229,19 +236,21 @@ export default function App() {
                     updateDay({ exercises: dayPlan.exercises.filter((c) => c !== code) })
                   }}
                 >
-                  ×
+                  <X className="icon" size={18} aria-hidden />
                 </button>
               </li>
             )
           })}
         </ul>
 
-        <select
+        <div className="add-wrap">
+          <Plus className="icon" size={18} aria-hidden />
+          <select
           className="add"
           value=""
           onChange={(e) => e.target.value && updateDay({ exercises: [...dayPlan.exercises, e.target.value] })}
         >
-          <option value="">+ Add exercise…</option>
+          <option value="">Add exercise</option>
           {GROUP_ORDER.map((g) => (
             <optgroup key={g} label={g[0].toUpperCase() + g.slice(1)}>
               {EXERCISES.filter((e) => e.group === g && !dayPlan.exercises.includes(e.code)).map((e) => (
@@ -251,13 +260,15 @@ export default function App() {
               ))}
             </optgroup>
           ))}
-        </select>
+          </select>
+          <ChevronDown className="icon" size={18} aria-hidden />
+        </div>
 
         <button
           className="reset"
           onClick={() => confirm('Reset the whole week to the starter plan?') && setPlan(structuredClone(DEFAULT_PLAN))}
         >
-          Reset week to starter plan
+          <RotateCcw className="icon" size={16} aria-hidden /> Reset week to starter plan
         </button>
       </aside>
 
