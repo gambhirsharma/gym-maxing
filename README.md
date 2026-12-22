@@ -150,7 +150,7 @@ The app theme is defined as CSS variables in `src/styles.css`: charcoal surfaces
 | `--surface` | `#1c1c1b` | Cards and inputs |
 | `--bg` | `#131312` | Page background, theme color |
 
-On phones the 3D body fills the screen and the plan is a frosted sheet over its lower half; the handle at the top of the sheet tucks it away to show the whole body. Icons come from [`lucide-react`](https://lucide.dev).
+On phones the 3D body fills the screen and the plan is a frosted sheet over its lower half; the handle at the top of the sheet tucks it away to show the whole body. Icons are [Phosphor](https://phosphoricons.com) in the Bold weight, whose thick rounded strokes match the logo; the selected account section uses the Fill weight.
 
 The static brand files (favicon, PWA icons, social images) and the landing page in `docs/` still use the earlier red and amber palette. The source files are in `public/logo.svg` and `public/brand/*.svg`. The PNG icons are rendered from them, for example `rsvg-convert -w 512 -h 512 public/logo.svg -o public/brand/icon-512.png`.
 

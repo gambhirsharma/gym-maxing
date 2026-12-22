@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeft, Check, Dumbbell, LogOut, Ruler, ShieldCheck, SlidersHorizontal, Trash2, User } from 'lucide-react'
+import { ArrowLeft, Barbell, Check, Ruler, ShieldCheck, SignOut, SlidersHorizontal, Trash, User } from '@phosphor-icons/react'
 import { AuthForm } from './AuthForm'
 import { BrandMark } from '../BrandMark'
 import { backend, friendlyError } from './backend'
@@ -13,7 +13,7 @@ import './account.css'
 export const SECTIONS = [
   { id: 'profile', label: 'Profile', icon: User, hint: 'Name and home gym' },
   { id: 'body', label: 'Body', icon: Ruler, hint: 'Height, weight, age' },
-  { id: 'training', label: 'Training', icon: Dumbbell, hint: 'Goal and schedule' },
+  { id: 'training', label: 'Training', icon: Barbell, hint: 'Goal and schedule' },
   { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal, hint: 'Units' },
   { id: 'security', label: 'Account & security', icon: ShieldCheck, hint: 'Password, sign out' },
 ] as const
@@ -150,7 +150,7 @@ function SignedIn({ user, section, onSection }: { user: SessionUser; section: Se
           {SECTIONS.map((s) => (
             <li key={s.id}>
               <button className={section === s.id ? 'active' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => onSection(s.id)}>
-                <s.icon className="icon nav-icon" size={17} aria-hidden />
+                <s.icon className="icon nav-icon" size={18} weight={section === s.id ? 'fill' : 'bold'} aria-hidden />
                 <span className="nav-text">
                   <b>{s.label}</b>
                   <small>{s.hint}</small>
@@ -425,7 +425,7 @@ function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProf
             <small className="muted">Sign out of GymMaxing on this device.</small>
           </div>
           <button type="button" className="btn ghost" onClick={signOut} disabled={busy !== null}>
-            <LogOut className="icon" size={15} aria-hidden />
+            <SignOut className="icon" size={15} aria-hidden />
             {busy === 'signout' ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
@@ -447,7 +447,7 @@ function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProf
             <small className="muted">Removes your profile, body and training details. To close your account completely, contact the app owner.</small>
           </div>
           <button type="button" className="btn danger" onClick={removeProfile} disabled={busy !== null}>
-            <Trash2 className="icon" size={15} aria-hidden />
+            <Trash className="icon" size={15} aria-hidden />
             {busy === 'delete' ? 'Deleting…' : 'Delete data'}
           </button>
         </div>

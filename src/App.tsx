@@ -2,7 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { Vector3, type PerspectiveCamera } from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { ChevronDown, Dumbbell, LogIn, Moon, Plus, RotateCcw, X } from 'lucide-react'
+import { ArrowCounterClockwise, Barbell, CaretDown, Moon, Plus, SignIn, X } from '@phosphor-icons/react'
 import { Body, type HoverInfo } from './Body'
 import {
   EXERCISES,
@@ -241,7 +241,7 @@ export default function App() {
                 <span className="account-btn-spinner" aria-hidden />
               ) : (
                 <>
-                  <LogIn className="icon" size={15} aria-hidden /> Sign in
+                  <SignIn className="icon" size={15} aria-hidden /> Sign in
                 </>
               )}
             </button>
@@ -276,7 +276,7 @@ export default function App() {
             <span>· {dayActivation.size} muscle {dayActivation.size === 1 ? 'group' : 'groups'}</span>
           </div>
           <span className="hero-badge" aria-hidden>
-            <Dumbbell size={20} />
+            <Barbell size={20} />
           </span>
         </div>
 
@@ -355,14 +355,14 @@ export default function App() {
             </optgroup>
           ))}
           </select>
-          <ChevronDown className="icon" size={18} aria-hidden />
+          <CaretDown className="icon" size={18} aria-hidden />
         </div>
 
         <button
           className="reset"
           onClick={() => confirm('Reset the whole week to the starter plan?') && setPlan(structuredClone(DEFAULT_PLAN))}
         >
-          <RotateCcw className="icon" size={16} aria-hidden /> Reset week to starter plan
+          <ArrowCounterClockwise className="icon" size={16} aria-hidden /> Reset week to starter plan
         </button>
       </aside>
       </div>
