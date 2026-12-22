@@ -1,0 +1,95 @@
+import { useState, type FormEvent } from 'react'
+import { backend, friendlyError } from './backend'
+import { refreshSession } from './useSession'
+
+export function AuthForm() {
+  const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [showPw, setShowPw] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const switchMode = (m: typeof mode) => {
+    setMode(m)
+    setError(null)
+    setNotice(null)
+  }
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    const auth = backend().auth
+    if (mode === 'sign-in') {
+      const { error } = await auth.signIn.email({ email, password })
+      if (error) setError(friendlyError(error))
+      else await refreshSession()
+    } else {
+      const { data, error } = await auth.signUp.email({ email, password, name: name.trim() || email.split('@')[0] })
+      if (error) setError(friendlyError(error))
+      else if (!data?.session) setNotice('Account created. Check your email to verify it, then sign in.')
+      else await refreshSession()
+    }
+    setBusy(false)
+  }
+
+  return (
+    <form className="auth-card" onSubmit={submit}>
+      <img className="auth-logo" src="/brand/logo-mark.svg" alt="" width={44} height={48} />
+      <h2>{mode === 'sign-in' ? 'Welcome back' : 'Create your account'}</h2>
+      <p className="muted">
+        {mode === 'sign-in'
+          ? 'Sign in to see your profile and training settings.'
+          : 'Save your profile, body stats and training preferences.'}
+      </p>
+
+      <div className="segmented" role="tablist">
+        <button type="button" role="tab" aria-selected={mode === 'sign-in'} className={mode === 'sign-in' ? 'active' : ''} onClick={() => switchMode('sign-in')}>
+          Sign in
+        </button>
+        <button type="button" role="tab" aria-selected={mode === 'sign-up'} className={mode === 'sign-up' ? 'active' : ''} onClick={() => switchMode('sign-up')}>
+          Create account
+        </button>
+      </div>
+
+      {mode === 'sign-up' && (
+        <label className="field">
+          <span>Name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} placeholder="What should we call you?" />
+        </label>
+      )}
+      <label className="field">
+        <span>Email</span>
+        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" />
+      </label>
+      <label className="field">
+        <span>Password</span>
+        <div className="input-with-action">
+          <input
+            type={showPw ? 'text' : 'password'}
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+          />
+          <button type="button" className="link-btn" onClick={() => setShowPw((s) => !s)}>
+            {showPw ? 'Hide' : 'Show'}
+          </button>
+        </div>
+        {mode === 'sign-up' && <small className="muted">At least 8 characters.</small>}
+      </label>
+
+      {error && <p className="form-msg error" role="alert">{error}</p>}
+      {notice && <p className="form-msg ok" role="status">{notice}</p>}
+
+      <button className="btn primary block" type="submit" disabled={busy}>
+        {busy ? 'Please wait…' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
+      </button>
+    </form>
+  )
+}
