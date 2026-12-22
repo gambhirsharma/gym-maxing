@@ -4,7 +4,7 @@
 
 <p align="center"><em>Train the right muscle, on the right machine, on the right day.</em></p>
 
-GymMaxing shows your weekly training plan on an interactive **3D human body**. Pick a day and the muscles it trains light up: lime for primary movers, olive for assisting muscles. Click any exercise to see exactly what that one machine works. Hover over a muscle to see which exercises hit it.
+GymMaxing shows your weekly training plan on an interactive **3D human body**. Pick a day and the muscles it trains light up: rust for primary movers, tan for assisting muscles. Click any exercise to see exactly what that one machine works. Hover over a muscle to see which exercises hit it.
 
 It's built for people who walk into a gym full of machines and don't know what to train, or what a machine actually does.
 
@@ -139,16 +139,16 @@ python scripts/build_model.py <cache_dir> public/model/body.glb
 
 The logo is the **Hex Rank-Up** mark: a hex weight plate with stacked chevrons for "leveling up". In the app it is drawn inline (`src/BrandMark.tsx`) in the same colors the app uses for muscles.
 
-The app theme is defined as CSS variables in `src/styles.css`: near-black surfaces, one lime accent, pill-shaped controls and large rounded cards. Fills are solid colors, with no gradients. Frosted glass (`backdrop-filter`) is used only for things that float over the 3D body or over scrolling content.
+The app theme is defined as CSS variables in `src/styles.css`: charcoal surfaces, a rust accent with tan as support ("Rust & Forged Iron"), pill-shaped controls and large rounded cards. Fills are solid colors, with no gradients. Frosted glass (`backdrop-filter`) is used only for things that float over the 3D body or over scrolling content.
 
 | Token | Hex | Used for |
 |---|---|---|
-| `--lime` | `#c0f52b` | Top chevron, "Maxing", primary muscles, main buttons, selection |
-| `--olive` | `#7c9a34` | Middle chevron, secondary muscles |
-| `--line-strong` | `#40423a` | Hex outline, base chevron |
-| `--text` | `#f4f6ee` | Text |
-| `--surface` | `#1a1b18` | Cards and inputs |
-| `--bg` | `#0a0b09` | Page background, theme color |
+| `--rust` | `#de6b35` | Top chevron, "Maxing", primary muscles, main buttons, selection |
+| `--tan` | `#a47b58` | Middle chevron, secondary muscles |
+| `--line-strong` | `#47463f` | Hex outline, base chevron |
+| `--text` | `#efece6` | Text |
+| `--surface` | `#1c1c1b` | Cards and inputs |
+| `--bg` | `#131312` | Page background, theme color |
 
 On phones the 3D body fills the screen and the plan is a frosted sheet over its lower half; the handle at the top of the sheet tucks it away to show the whole body. Icons come from [`lucide-react`](https://lucide.dev).
 

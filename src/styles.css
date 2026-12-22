@@ -1,31 +1,31 @@
 :root {
-  /* Volt: near-black surfaces, soft white text, one electric lime accent */
-  --bg: #0a0b09;
-  --panel: #111210;
-  --surface: #1a1b18;
-  --surface-solid: #1a1b18;
-  --surface-2: #252622;
-  --line: #262722;
-  --line-strong: #40423a;
-  --text: #f4f6ee;
-  --muted: #8f9388;
+  /* Rust & Forged Iron: charcoal surfaces, warm off-white text, rust for action, tan as support */
+  --bg: #131312;
+  --panel: #181817;
+  --surface: #1c1c1b;
+  --surface-solid: #1c1c1b;
+  --surface-2: #282826;
+  --line: #2b2b28;
+  --line-strong: #47463f;
+  --text: #efece6;
+  --muted: #9c988f;
 
-  --lime: #c0f52b;
-  --lime-hover: #cffb55;
-  --lime-press: #a8db1d;
-  --lime-text: #c9f45f;
-  --olive: #7c9a34;
-  --olive-text: #a8c267;
-  --danger: #d9513f;
-  --danger-text: #f09a8c;
-  --on-accent: #0a0b09; /* text on a solid lime fill */
+  --rust: #de6b35;
+  --rust-hover: #e87d49;
+  --rust-press: #c65a28;
+  --rust-text: #f0a47c;
+  --tan: #a47b58;
+  --tan-text: #cdab8b;
+  --danger: #cf4a3f;
+  --danger-text: #f29b91;
+  --on-accent: #131312; /* text on a solid rust fill */
 
-  /* Meaning: lime = primary muscles, action and selection; olive = secondary muscles */
-  --primary: var(--lime);
-  --secondary: var(--olive);
-  --idle: #7d7f78;
-  --accent: var(--lime);
-  --accent-surface: #1d2410;
+  /* Meaning: rust = primary muscles, action and selection; tan = secondary muscles */
+  --primary: var(--rust);
+  --secondary: var(--tan);
+  --idle: #7b7974;
+  --accent: var(--rust);
+  --accent-surface: #2b1e16;
 
   /* Layout */
   --tap: 44px; /* minimum touch target */
@@ -44,7 +44,7 @@
   color: var(--text);
   background: var(--bg);
   color-scheme: dark;
-  accent-color: var(--lime);
+  accent-color: var(--rust);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
@@ -62,7 +62,7 @@ button, select, input {
 }
 button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 button:not(:disabled):active { transform: scale(0.97); }
-:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   button, select, input { transition: none; }
   button:not(:disabled):active { transform: none; }
@@ -116,7 +116,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .brand-mark { width: 26px; height: auto; flex: none; }
 .brand h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
-.brand h1 span { color: var(--lime); }
+.brand h1 span { color: var(--rust); }
 .panel h3 { margin: 6px 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.1px; color: var(--text); }
 .panel h3 small { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 
@@ -127,15 +127,15 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .days button b { font-size: 13px; }
 .days button small { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.days button.active { border-color: var(--lime); background: var(--lime); color: var(--on-accent); }
+.days button.active { border-color: var(--rust); background: var(--rust); color: var(--on-accent); }
 .days button.active small { color: var(--on-accent); opacity: 0.75; }
-.days .dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+.days .dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--rust); }
 .days button.active .dot { background: var(--on-accent); }
 
-/* The day at a glance: one solid lime card */
+/* The day at a glance: one solid rust card */
 .hero {
   position: relative; display: flex; flex-direction: column; gap: 6px;
-  background: var(--lime); color: var(--on-accent); border-radius: var(--radius-lg); padding: 14px 16px 16px;
+  background: var(--rust); color: var(--on-accent); border-radius: var(--radius-lg); padding: 14px 16px 16px;
 }
 .hero-tags { display: flex; gap: 6px; }
 .hero-tags span {
@@ -154,17 +154,17 @@ button:not(:disabled):active { transform: scale(0.97); }
 .hero-stats span { opacity: 0.7; }
 .hero-badge {
   position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--on-accent); color: var(--lime);
+  display: grid; place-items: center; background: var(--on-accent); color: var(--rust);
 }
 
 .add {
   width: 100%; min-height: 48px; font-size: 16px;
   border: 1px solid var(--line); border-radius: var(--pill); padding: 10px 12px;
 }
-.add:focus { outline: none; border-color: var(--lime); }
+.add:focus { outline: none; border-color: var(--rust); }
 
 /* The exercise picker is a native select dressed as the outlined "add" button */
-.add-wrap { position: relative; color: var(--lime); }
+.add-wrap { position: relative; color: var(--rust); }
 .add-wrap .icon { position: absolute; top: 50%; translate: 0 -50%; pointer-events: none; }
 .add-wrap .icon:first-child { left: 16px; }
 .add-wrap .icon:last-child { right: 16px; color: var(--muted); }
@@ -177,8 +177,8 @@ button:not(:disabled):active { transform: scale(0.97); }
 .summary { display: flex; flex-direction: column; gap: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: var(--pill); border: 1px solid transparent; }
-.chip.p { color: var(--lime-text); background: color-mix(in srgb, var(--lime) 14%, transparent); }
-.chip.s { color: var(--muted); background: var(--surface); border-color: var(--line-strong); }
+.chip.p { color: var(--rust-text); background: color-mix(in srgb, var(--rust) 14%, transparent); }
+.chip.s { color: var(--tan-text); background: color-mix(in srgb, var(--tan) 16%, transparent); }
 
 .empty { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
 
@@ -198,14 +198,14 @@ button:not(:disabled):active { transform: scale(0.97); }
 .ex-main:focus-visible { outline-offset: -2px; }
 .ex-main > span:last-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .ex-main small { font-size: 12px; }
-.ex-main .p { color: var(--lime-text); }
-.ex-main .s { color: var(--muted); }
+.ex-main .p { color: var(--rust-text); }
+.ex-main .s { color: var(--tan-text); }
 .code {
   flex: none; font-weight: 700; font-size: 12px; padding: 4px 8px; border-radius: var(--pill);
   background: var(--bg); min-width: 44px; text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.exercises li.focused .code { background: var(--lime); color: var(--on-accent); }
+.exercises li.focused .code { background: var(--rust); color: var(--on-accent); }
 .remove {
   flex: none; width: 36px; height: 36px; margin: 0 10px 0 4px; display: grid; place-items: center;
   background: var(--surface-2); border: 0; border-radius: 50%; color: var(--muted); cursor: pointer;
@@ -234,7 +234,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .view-toggle::before {
   content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
-  border-radius: var(--pill); background: var(--lime); transition: translate 240ms var(--spring);
+  border-radius: var(--pill); background: var(--rust); transition: translate 240ms var(--spring);
 }
 .view-toggle[data-side='back']::before { translate: 100% 0; }
 .view-toggle button {
@@ -260,7 +260,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 .focus-banner > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .focus-banner button {
   flex: none; min-height: 32px; padding: 0 14px; cursor: pointer; font-size: 13px; font-weight: 600;
-  background: var(--lime); color: var(--on-accent); border: 0; border-radius: var(--pill);
+  background: var(--rust); color: var(--on-accent); border: 0; border-radius: var(--pill);
 }
 
 /* Touch: muscle info docks as a card above the view toggle instead of following the finger */
@@ -277,10 +277,10 @@ button:not(:disabled):active { transform: scale(0.97); }
 
 @media (hover: hover) {
   .days button:not(.active):hover { background: var(--surface-2); }
-  .focus-banner button:hover { background: var(--lime-hover); }
+  .focus-banner button:hover { background: var(--rust-hover); }
   .exercises li:not(.focused):hover { background: var(--surface-2); }
   .exercises li:not(.focused):hover .remove { background: var(--line-strong); }
-  .add:hover { border-color: var(--lime); }
+  .add:hover { border-color: var(--rust); }
   .remove:hover { color: var(--danger-text); }
   .reset:hover { color: var(--text); border-color: var(--line-strong); }
 }
@@ -295,7 +295,7 @@ button:not(:disabled):active { transform: scale(0.97); }
     background: var(--panel); border-left: 1px solid var(--hairline);
   }
   .panel {
-    --surface: var(--surface-solid); --surface-2: #252622;
+    --surface: var(--surface-solid); --surface-2: #282826;
     margin-top: 0; min-height: 100%; transition: none;
     background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-radius: 0;
     padding: 0 calc(16px + var(--safe-right)) 16px 16px;

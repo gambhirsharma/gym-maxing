@@ -36,7 +36,7 @@ const DAY_FULL: Record<DayId, string> = {
 }
 
 /** Eye-level camera aimed at the middle of the body, so it sits in the centre of the viewer. */
-const CAM = { y: 0.98, targetY: 0.93, distance: 2.9 }
+const CAM = { y: 0.98, targetY: 0.93, distance: 3.35 }
 
 /** Phone layout: the plan sheet starts this far down the screen, or shows only this much when tucked away. */
 const SHEET_TOP = 0.56
@@ -94,7 +94,7 @@ export default function App() {
     const top = 44 // below the legend
     const bottom = sheetTop - 58 // above the Front / Back toggle
     return {
-      distance: Math.min(7.5, Math.max(CAM.distance, (2.5 * viewport.h) / Math.max(bottom - top, 1))),
+      distance: Math.min(7.5, Math.max(2.9, (2.5 * viewport.h) / Math.max(bottom - top, 1))),
       shift: Math.round(viewport.h / 2 - (top + bottom) / 2),
     }
   }, [sheetTop, viewport.h])
@@ -136,12 +136,12 @@ export default function App() {
     <div className="app" style={sheetTop == null ? undefined : ({ '--sheet-top': `${sheetTop}px` } as CSSProperties)}>
       <section className="viewer">
         <Canvas shadows dpr={[1, 2]} frameloop={account.section ? "never" : "demand"} camera={{ position: [0, CAM.y, CAM.distance], fov: 38 }} onPointerMissed={() => setHover(null)}>
-          <color attach="background" args={['#0a0b09']} />
+          <color attach="background" args={['#131312']} />
           <Framing distance={framing.distance} shift={framing.shift} />
-          <hemisphereLight args={['#f2f5ea', '#151612', 1.1]} />
+          <hemisphereLight args={['#f3efe6', '#1c1c1a', 1.1]} />
           <directionalLight position={[2, 4, 3]} intensity={1.7} castShadow />
           <directionalLight position={[-2, 3, -3]} intensity={1.4} />
-          <directionalLight position={[-3, 1, 1]} intensity={0.4} color="#e6f2c4" />
+          <directionalLight position={[-3, 1, 1]} intensity={0.4} color="#f0d9c4" />
           <Suspense fallback={null}>
             <Body activation={shownActivation} hovered={hover?.region ?? null} onHover={setHover} />
           </Suspense>

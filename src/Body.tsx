@@ -13,12 +13,12 @@ const MODEL_URL = '/model/body.glb'
 useGLTF.preload(MODEL_URL)
 
 export const COLORS = {
-  idle: '#7d7f78',
-  other: '#696b65',
+  idle: '#7b7974',
+  other: '#686661',
   tendon: '#cfcabd',
   bone: '#e4decd',
-  secondary: '#7c9a34',
-  primary: '#c0f52b',
+  secondary: '#a47b58',
+  primary: '#de6b35',
 }
 
 export type HoverInfo = { region: RegionId; x: number; y: number } | null
