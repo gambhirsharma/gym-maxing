@@ -1,0 +1,238 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, Check, CloudCheck, Minus, Plus, TrendUp, WarningCircle, X } from '@phosphor-icons/react'
+import type { Exercise } from '../muscles'
+import {
+  LOAD_INPUT_LABEL, REP_TARGET, effectiveLoad, formatLoad, groupSessions, kg, nextSetDefaults, snapToStep,
+  summarizeSession, type LoggedSet, type NewSet,
+} from '../log/load'
+import type { WorkoutStore } from '../log/store'
+import { Stepper } from '../log/Stepper'
+import { SETS_PER_EXERCISE } from './progress'
+
+const SAVE_DELAY = 400
+const QUICK_REPS = [6, 8, 10, 12, 15]
+
+/** One set being counted. It keeps its own values, so a late save can't touch the set after it. */
+type Slot = { id: string | null; reps: number; weight: number | null; saved: { reps: number; weight: number | null } | null }
+const emptySlot = (weight: number | null): Slot => ({ id: null, reps: 0, weight, saved: null })
+
+export type SetActions = {
+  add: (s: NewSet) => Promise<{ set: LoggedSet | null; error: string | null }>
+  update: (id: string, patch: { reps: number; weight_kg: number | null }) => Promise<string | null>
+  remove: (id: string) => Promise<string | null>
+}
+
+/** Counts reps for one machine. Every change saves by itself; there is no save button. */
+export function SetCounter({ ex, date, store, sets, actions, onNext }: {
+  ex: Exercise
+  date: string
+  store: WorkoutStore
+  /** This exercise's sets on `date`, in the order they were logged. */
+  sets: LoggedSet[]
+  actions: SetActions
+  /** Goes to the next unfinished machine; null when this is the last one. */
+  onNext: (() => void) | null
+}) {
+  const [past, setPast] = useState<LoggedSet[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const slot = useRef<Slot>(emptySlot(null))
+  const [, rerender] = useState(0)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const latest = useRef({ sets, actions })
+  latest.current = { sets, actions }
+
+  useEffect(() => {
+    let alive = true
+    store.history(ex.code, { before: date }).then(({ sets, error }) => {
+      if (!alive) return
+      setPast(sets)
+      setError(error)
+    })
+    return () => {
+      alive = false
+    }
+  }, [store, ex.code, date])
+
+  const lastSession = useMemo(() => groupSessions(past ?? [])[0], [past])
+  const defaults = useMemo(() => nextSetDefaults(ex, lastSession?.sets), [ex, lastSession])
+
+  // Start from today's last weight, then last session's, then the machine's lightest.
+  useEffect(() => {
+    if (past == null || slot.current.weight != null) return
+    const today = latest.current.sets.at(-1)?.weight_kg
+    slot.current.weight = today ?? defaults.weight ?? (ex.load_type === 'bodyweight' ? 0 : ex.min_kg ?? ex.step_kg * 4)
+    rerender((n) => n + 1)
+  }, [past, defaults, ex])
+
+  /** Saves one slot. Saves run one after another, so an update never overtakes its insert. */
+  const save = useCallback((s: Slot) => {
+    clearTimeout(timer.current)
+    queue.current = queue.current.then(async () => {
+      const { reps, weight } = s
+      if (s.saved ? s.saved.reps === reps && s.saved.weight === weight : reps === 0) {
+        setStatus((x) => (x === 'saving' ? 'saved' : x))
+        return
+      }
+      const { sets, actions } = latest.current
+      let err: string | null
+      if (s.id && reps === 0) {
+        err = await actions.remove(s.id)
+        if (!err) Object.assign(s, { id: null, saved: null })
+      } else if (s.id) {
+        err = await actions.update(s.id, { reps, weight_kg: weight })
+        if (!err) s.saved = { reps, weight }
+      } else {
+        const r = await actions.add({
+          performed_on: date,
+          exercise_code: ex.code,
+          reps,
+          weight_kg: weight,
+          set_index: Math.max(0, ...sets.map((x) => x.set_index)) + 1,
+        })
+        err = r.error
+        if (r.set) Object.assign(s, { id: r.set.id, saved: { reps, weight } })
+      }
+      setError(err)
+      setStatus(err ? 'idle' : 'saved')
+    })
+    return queue.current
+  }, [date, ex.code])
+
+  const change = (patch: Partial<Pick<Slot, 'reps' | 'weight'>>) => {
+    const s = slot.current
+    Object.assign(s, patch)
+    rerender((n) => n + 1)
+    if (s.reps === 0 && !s.id) return
+    setStatus('saving')
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => void save(s), SAVE_DELAY)
+  }
+
+  // Don't lose the last taps when the machine is closed or the phone is locked.
+  useEffect(() => {
+    const flush = () => void save(slot.current)
+    const onHide = () => document.visibilityState === 'hidden' && flush()
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [save])
+
+  const switchTo = (next: Slot) => {
+    void save(slot.current)
+    slot.current = next
+    rerender((n) => n + 1)
+  }
+  const edit = (s: LoggedSet) => {
+    if (s.id === slot.current.id) return
+    const values = { reps: s.reps ?? 0, weight: s.weight_kg }
+    switchTo({ id: s.id, ...values, saved: values })
+  }
+  const removeSet = async (id: string) => {
+    if (slot.current.id === id) {
+      change({ reps: 0 })
+      return
+    }
+    setError(await actions.remove(id))
+  }
+
+  const { id, reps, weight } = slot.current
+  const at = id ? sets.findIndex((s) => s.id === id) : -1
+  const setNo = at >= 0 ? at + 1 : sets.length + 1
+  // Counts the set on screen from the first tap, before its save returns.
+  const done = sets.length + (reps > 0 && at < 0 ? 1 : 0)
+  const complete = done >= SETS_PER_EXERCISE
+  const step = ex.step_kg || 2.5
+  const bumpWeight = (dir: 1 | -1) =>
+    change({ weight: Math.min(ex.max_kg ?? 1000, Math.max(0, snapToStep((weight ?? 0) + dir * step, step))) })
+  const setReps = (n: number) => change({ reps: Math.min(200, Math.max(0, n)) })
+  const showTotal = ex.load_type === 'plates_per_side' || ex.load_type === 'dumbbell_each'
+
+  if (past == null) return <p className="muted counter-loading">Loading your last session…</p>
+
+  const nextSet = (
+    <button key="set" className={complete ? 'btn-quiet' : 'btn-log'} disabled={reps === 0} onClick={() => switchTo(emptySlot(weight))}>
+      <Plus size={16} aria-hidden /> {complete ? 'Extra set' : 'Next set'}
+    </button>
+  )
+  return (
+    <div className="counter">
+      {lastSession && <p className="muted counter-last">Last time: {summarizeSession(ex, lastSession.sets)}</p>}
+
+      <div className="counter-head">
+        <b>Set {setNo}{setNo <= SETS_PER_EXERCISE && <span className="muted"> of {SETS_PER_EXERCISE}</span>}</b>
+        <span className="save-state" role="status">
+          {status === 'saving' && <span className="muted">Saving…</span>}
+          {status === 'saved' && <><CloudCheck size={15} aria-hidden /> Saved</>}
+        </span>
+      </div>
+
+      <div className="rep-counter">
+        <button aria-label="One rep less" disabled={reps === 0} onClick={() => setReps(reps - 1)}>
+          <Minus size={24} aria-hidden />
+        </button>
+        <div aria-live="polite"><b>{reps}</b><small className="muted">{reps === 1 ? 'rep' : 'reps'}</small></div>
+        <button className="plus" aria-label="One rep more" onClick={() => setReps(reps + 1)}>
+          <Plus size={28} aria-hidden />
+        </button>
+      </div>
+      <div className="quick-reps" role="group" aria-label="Set reps to">
+        {QUICK_REPS.map((n) => (
+          <button key={n} aria-pressed={reps === n} aria-label={`${n} reps`} onClick={() => setReps(n)}>{n}</button>
+        ))}
+      </div>
+
+      <Stepper
+        label={`${LOAD_INPUT_LABEL[ex.load_type]} (kg)`}
+        value={weight}
+        display={weight == null ? '–' : ex.load_type === 'assisted' && weight > 0 ? `−${+weight.toFixed(2)}` : String(+weight.toFixed(2))}
+        hint={showTotal && weight != null ? `${kg(effectiveLoad(ex, weight))} total` : undefined}
+        onDec={() => bumpWeight(-1)}
+        onInc={() => bumpWeight(1)}
+        // An empty box while typing keeps the last weight.
+        onSet={(v) => v != null && change({ weight: Math.min(ex.max_kg ?? 1000, Math.max(0, v)) })}
+      />
+      {defaults.suggested != null && sets.length === 0 && weight !== defaults.suggested && (
+        <button className="suggest" onClick={() => change({ weight: defaults.suggested })}>
+          <TrendUp size={15} aria-hidden />
+          {REP_TARGET}+ reps on every set last time. Try {formatLoad(ex, defaults.suggested)}
+        </button>
+      )}
+
+      {error && (
+        <p className="form-msg error" role="alert">
+          <WarningCircle className="icon" size={16} aria-hidden /> {error}
+          <button className="pill" onClick={() => { setStatus('saving'); void save(slot.current) }}>Try again</button>
+        </p>
+      )}
+
+      <div className="counter-actions">
+        {nextSet}
+        {complete && onNext && (
+          <button className="btn-log" onClick={onNext}>Next machine <ArrowRight size={16} aria-hidden /></button>
+        )}
+      </div>
+
+      {sets.length > 0 && (
+        <ol className="logged counter-sets" aria-label="Sets done">
+          {sets.map((s, i) => (
+            <li key={s.id} className={s.id === id ? 'current' : ''}>
+              <button className="counter-set" aria-label={`Edit set ${i + 1}`} onClick={() => edit(s)}>
+                <span className="set-no">{s.id === id ? i + 1 : <Check size={12} aria-hidden />}</span>
+                <span><b>{s.reps ?? '?'}</b> reps · {formatLoad(ex, s.weight_kg)}</span>
+              </button>
+              <button className="set-del" aria-label={`Delete set ${i + 1}`} onClick={() => void removeSet(s.id)}>
+                <X size={14} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  )
+}

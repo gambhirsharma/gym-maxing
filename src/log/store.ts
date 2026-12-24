@@ -20,10 +20,13 @@ export type WorkoutStore = {
   /** Sets from the most recent sessions of one exercise (newest first), optionally only before a date. */
   history(code: string, opts?: { before?: string; limit?: number }): Promise<{ sets: LoggedSet[]; error: string | null }>
   addSet(s: NewSet): Promise<{ set: LoggedSet | null; error: string | null }>
+  updateSet(id: string, patch: SetPatch): Promise<string | null>
   deleteSet(id: string): Promise<string | null>
   /** Every set, oldest first, for export. */
   allSets(): Promise<{ sets: LoggedSet[]; error: string | null }>
 }
+
+export type SetPatch = Pick<LoggedSet, 'reps' | 'weight_kg'>
 
 const SET_COLUMNS = 'id, performed_on, exercise_code, set_index, reps, weight_kg, load_type, rpe, source, created_at'
 
@@ -93,6 +96,11 @@ export function cloudStore(userId: string): WorkoutStore {
         .select(SET_COLUMNS)
         .single()
       return { set: data ? toSet(data as Record<string, unknown>) : null, error: friendlyError(error) }
+    },
+    async updateSet(id, patch) {
+      const { data, error } = await db().from('workout_sets').update(patch).eq('id', id).eq('user_id', userId).select('id')
+      if (!error && !data?.length) return 'That set was deleted somewhere else.'
+      return friendlyError(error)
     },
     async deleteSet(id) {
       const { error } = await db().from('workout_sets').delete().eq('id', id).eq('user_id', userId)
@@ -188,6 +196,9 @@ export const localStore: WorkoutStore = {
     }
     const error = write(KEYS.sets, [...read<LoggedSet[]>(KEYS.sets, []), set])
     return { set: error ? null : set, error }
+  },
+  async updateSet(id, patch) {
+    return write(KEYS.sets, read<LoggedSet[]>(KEYS.sets, []).map((s) => (s.id === id ? { ...s, ...patch } : s)))
   },
   async deleteSet(id) {
     return write(KEYS.sets, read<LoggedSet[]>(KEYS.sets, []).filter((s) => s.id !== id))

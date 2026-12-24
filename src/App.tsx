@@ -1,11 +1,10 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type CSSProperties } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type CSSProperties } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { ArrowArcRight, ArrowCounterClockwise, Barbell, CaretDown, CaretUp, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
+import { ArrowArcRight, ArrowCounterClockwise, Barbell, CaretUp, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
 import { Body, type HoverInfo } from './Body'
 import {
-  EXERCISES,
   EXERCISE_BY_CODE,
   REGION_LABEL,
   computeActivation,
@@ -14,16 +13,17 @@ import {
 import {
   DEFAULT_PLAN, dayIdOf, fromISODate, isISODate, resolveDay, todayISO, type DayId, type DayPlan, type Overrides,
 } from './plan'
+import { AddExercise } from './log/AddExercise'
 import { DateStrip } from './log/DateStrip'
 import { ExerciseLogger } from './log/ExerciseLogger'
 import type { LoggedSet, NewSet } from './log/load'
-import { cloudStore, localPlan, localStore, type WorkoutStore } from './log/store'
+import { cloudStore, localPlan, localStore, type SetPatch, type WorkoutStore } from './log/store'
 import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
 import { useSession } from './account/useSession'
+import { planProgress } from './workout/progress'
+import { WorkoutPage } from './workout/WorkoutPage'
 import { BrandMark } from './BrandMark'
 import { ViewerBoundary } from './ViewerBoundary'
-
-const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']
 
 /** True when the main input can hover (mouse/trackpad); false on phones and tablets. */
 function useFinePointer() {
@@ -118,6 +118,8 @@ export default function App() {
   const finePointer = useFinePointer()
   const session = useSession()
   const account = useAccountRoute()
+  const workout = useWorkoutRoute()
+  const covered = Boolean(account.section) || workout.isOpen
 
   // Signed in: the plan and log live in the backend. Signed out (or no backend): in this browser.
   const userId = session.status === 'signed-in' ? session.user?.id : undefined
@@ -166,6 +168,7 @@ export default function App() {
   useEffect(() => {
     if (!store) return
     let alive = true
+    setDaySets([])
     store.setsOn(date).then(({ sets, error }) => {
       if (!alive) return
       setDaySets(sets)
@@ -225,11 +228,29 @@ export default function App() {
     setDate(to)
   }
 
+  // A save can finish after the user has moved to another date; its set belongs to the old one.
+  const shown = useRef({ date, store })
+  shown.current = { date, store }
+
+  const insertSet = async (s: NewSet) => {
+    if (!store) return { set: null, error: 'Still loading. Try again in a moment.' }
+    const { set, error } = await store.addSet(s)
+    if (set && shown.current.date === set.performed_on && shown.current.store === store) {
+      setDaySets((all) => (all.some((x) => x.id === set.id) ? all : [...all, set]))
+    }
+    return { set, error }
+  }
+
+  const updateSet = async (id: string, patch: SetPatch) => {
+    if (!store) return null
+    const error = await store.updateSet(id, patch)
+    if (!error) setDaySets((all) => all.map((s) => (s.id === id ? { ...s, ...patch } : s)))
+    return error
+  }
+
   const addSet = async (s: NewSet) => {
     if (!store) return 'Still loading. Try again in a moment.'
-    const { set, error } = await store.addSet(s)
-    if (set) setDaySets((all) => [...all, set])
-    return error
+    return (await insertSet(s)).error
   }
 
   const deleteSet = async (id: string) => {
@@ -255,6 +276,8 @@ export default function App() {
   const primary = [...dayActivation].filter(([, a]) => a.level === 2).map(([r]) => r)
   const secondary = [...dayActivation].filter(([, a]) => a.level === 1).map(([r]) => r)
 
+  const progress = planProgress(dayPlan.exercises, daySets)
+
   const hoverAct = hover ? shownActivation.get(hover.region) : undefined
   const exName = (c: string) => `${c} ${EXERCISE_BY_CODE.get(c)?.name_en ?? ''}`
 
@@ -262,7 +285,7 @@ export default function App() {
     <div className="app" style={sheetTop == null ? undefined : ({ '--sheet-top': `${sheetTop}px` } as CSSProperties)}>
       <section className="viewer">
         <ViewerBoundary>
-        <Canvas shadows dpr={[1, 2]} frameloop={account.section ? "never" : "demand"} camera={{ position: [0, CAM.y, CAM.distance], fov: 38 }} onPointerMissed={() => setHover(null)}>
+        <Canvas shadows dpr={[1, 2]} frameloop={covered ? "never" : "demand"} camera={{ position: [0, CAM.y, CAM.distance], fov: 38 }} onPointerMissed={() => setHover(null)}>
           <color attach="background" args={['#131312']} />
           <Framing distance={framing.distance} shift={framing.shift} />
           <hemisphereLight args={['#f3efe6', '#1c1c1a', 1.1]} />
@@ -386,6 +409,12 @@ export default function App() {
             </button>
           </p>
         )}
+
+        <button className="start-workout" onClick={workout.open}>
+          <Barbell className="icon" size={20} aria-hidden />
+          {progress.doneSets === 0 ? 'Start workout' : progress.percent === 100 ? 'Workout complete' : 'Continue workout'}
+          {progress.doneSets > 0 && <small>{progress.doneSets}/{progress.totalSets} sets · {progress.percent}%</small>}
+        </button>
 
         <div className="hero">
           <div className="hero-tags">
@@ -512,26 +541,7 @@ export default function App() {
           })}
         </ul>
 
-        <div className="add-wrap">
-          <Plus className="icon" size={18} aria-hidden />
-          <select
-          className="add"
-          value=""
-          onChange={(e) => e.target.value && updateDay({ exercises: [...dayPlan.exercises, e.target.value] })}
-        >
-          <option value="">Add exercise</option>
-          {GROUP_ORDER.map((g) => (
-            <optgroup key={g} label={g[0].toUpperCase() + g.slice(1)}>
-              {EXERCISES.filter((e) => e.group === g && !dayPlan.exercises.includes(e.code)).map((e) => (
-                <option key={e.code} value={e.code}>
-                  {e.code} · {e.name_en}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-          </select>
-          <CaretDown className="icon" size={18} aria-hidden />
-        </div>
+        <AddExercise exclude={dayPlan.exercises} onAdd={(code) => updateDay({ exercises: [...dayPlan.exercises, code] })} />
 
         <button
           className="reset"
@@ -542,11 +552,62 @@ export default function App() {
       </aside>
       </div>
 
+      {workout.isOpen && (
+        <WorkoutPage
+          date={date}
+          onDate={setDate}
+          plan={plan}
+          overrides={overrides}
+          dayPlan={dayPlan}
+          muscles={primary}
+          progress={progress}
+          sets={daySets}
+          store={store}
+          actions={{ add: insertSet, update: updateSet, remove: deleteSet }}
+          syncError={syncError}
+          onAddExercise={(code) => writeOverride(date, {
+            name: dayPlan.exercises.length || dayPlan.overridden ? dayPlan.name : 'Extra session',
+            exercises: [...dayPlan.exercises, code],
+          })}
+          onClose={workout.close}
+        />
+      )}
+
       {account.section && (
         <AccountPage session={session} store={store} section={account.section} onSection={account.open} onClose={account.close} />
       )}
     </div>
   )
+}
+
+/** `#/workout` opens the workout screen, so back closes it and a reload stays in it. */
+function useWorkoutRoute() {
+  const read = () => window.location.hash === '#/workout'
+  const [isOpen, setOpen] = useState(read)
+  const pushed = useRef(false)
+  useEffect(() => {
+    const sync = () => {
+      if (!read()) pushed.current = false
+      setOpen(read())
+    }
+    window.addEventListener('hashchange', sync)
+    window.addEventListener('popstate', sync)
+    return () => {
+      window.removeEventListener('hashchange', sync)
+      window.removeEventListener('popstate', sync)
+    }
+  }, [])
+  const open = useCallback(() => {
+    history.pushState(null, '', '#/workout')
+    pushed.current = true
+    setOpen(true)
+  }, [])
+  const close = useCallback(() => {
+    if (pushed.current) return history.back() // popstate closes it
+    history.replaceState(null, '', window.location.pathname + window.location.search)
+    setOpen(false)
+  }, [])
+  return { isOpen, open, close }
 }
 
 /** `#/account/<section>` opens the account page, so the browser back button closes it. */
