@@ -8,7 +8,8 @@
     "dev:api": "vite build -c vite.server.config.ts && node server-dist/index.mjs",
     "build": "tsc -b && tsc -p server && vite build && vite build -c vite.server.config.ts",
     "build:api": "vite build -c vite.server.config.ts",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "phone": "AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local vite build --outDir dist-phone && AMPLIFY_BACKEND_URL=http://localhost:3001 vite preview --outDir dist-phone --host 127.0.0.1 --port 4173 --strictPort"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",

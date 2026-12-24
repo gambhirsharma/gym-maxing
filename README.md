@@ -79,11 +79,12 @@ AMPLIFY_BACKEND_URL=http://localhost:3001 pnpm dev:api   # http://127.0.0.1:8787
 With `aws amplifygen3 local run` (and optionally `dev:api`) running, and Tailscale on both devices:
 
 ```bash
-sudo tailscale serve --bg 5173   # prints https://<machine>.<tailnet>.ts.net, reachable only on your tailnet
+pnpm phone                       # production build on port 4173 (about 3 MB; the dev server sends over 45 MB). Re-run after code changes
+sudo tailscale serve --bg 4173   # prints https://<machine>.<tailnet>.ts.net, reachable only on your tailnet
 sudo tailscale serve reset       # removes all serve config when you're done
 ```
 
-Open the HTTPS URL, not `http://<ip>:5173`: logging sets and creating tokens need a secure page, and the dev server only proxies the local backend for `.ts.net` addresses.
+Open the HTTPS URL, not `http://<ip>:5173`: logging sets and creating tokens need a secure page, and the app only uses the local backend proxy on `.ts.net` addresses.
 
 ## Connect your AI assistant
 

@@ -1,6 +1,7 @@
 node_modules
 dist
 server-dist
+dist-phone
 .amplify/
 _site/
 

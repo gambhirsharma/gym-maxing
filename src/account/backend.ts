@@ -6,9 +6,9 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
  * With no backend configured (plain `pnpm dev`), accounts are simply disabled.
  */
 const configuredUrl = import.meta.env.AMPLIFY_BACKEND_URL as string
-// In dev the backend is on this machine's localhost. A phone on the tailnet can't reach that,
-// so it goes through the dev server's proxy instead (vite.config.ts).
-const viaProxy = import.meta.env.DEV && window.location.hostname.endsWith('.ts.net')
+// The local backend is on this machine's localhost. A phone on the tailnet can't reach that,
+// so it goes through the dev / preview server's proxy instead (vite.config.ts).
+const viaProxy = configuredUrl.startsWith('http://localhost:') && window.location.hostname.endsWith('.ts.net')
 const url = configuredUrl && viaProxy ? window.location.origin : configuredUrl
 const key = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string
 
