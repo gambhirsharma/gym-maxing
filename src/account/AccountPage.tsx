@@ -9,6 +9,7 @@ import {
 } from './profile'
 import { refreshSession, type SessionState, type SessionUser } from './useSession'
 import { collectExport, download, exportFilename, setsToCsv } from '../log/export'
+import { waitingChanges } from '../log/offline'
 import type { WorkoutStore } from '../log/store'
 import { createToken, listTokens, mcpEndpoint, revokeToken, type McpToken } from './mcpTokens'
 import './account.css'
@@ -398,15 +399,21 @@ function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProf
     else if (okText) setMsg({ ok: true, text: okText })
   }
 
+  /** Changes not uploaded yet stay on this device, so say so before signing out. */
+  const okToLeave = () => {
+    const n = waitingChanges(user.id)
+    return n === 0 || confirm(`${n} ${n === 1 ? 'change hasn’t' : 'changes haven’t'} uploaded yet. They stay on this device and upload when you sign in here again. Sign out?`)
+  }
+
   const signOut = () =>
-    run('signout', async () => {
+    okToLeave() && run('signout', async () => {
       const { error } = await backend().auth.signOut()
       if (!error) await refreshSession()
       return friendlyError(error)
     })
 
   const signOutEverywhere = () =>
-    confirm('Sign out on every device, including this one?') &&
+    confirm('Sign out on every device, including this one?') && okToLeave() &&
     run('all', async () => {
       const { error } = await backend().auth.revokeSessions()
       await refreshSession()

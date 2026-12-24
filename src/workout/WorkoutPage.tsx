@@ -4,14 +4,16 @@ import { AddExercise } from '../log/AddExercise'
 import { DateStrip } from '../log/DateStrip'
 import type { LoggedSet } from '../log/load'
 import type { WorkoutStore } from '../log/store'
+import { SyncBanner } from '../log/SyncBanner'
 import { EXERCISE_BY_CODE, REGION_LABEL, type RegionId } from '../muscles'
 import { todayISO, type DayPlan, type Overrides, type WeekPlan } from '../plan'
-import { SETS_PER_EXERCISE, type Progress } from './progress'
+import { targetFor, type Target, type Targets } from '../log/targets'
+import type { Progress } from './progress'
 import { SetCounter, type SetActions } from './SetCounter'
 import './workout.css'
 
 /** Full-screen workout: what to train on the date, one card per machine, and progress against the plan. */
-export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, progress, sets, store, actions, syncError, onAddExercise, onClose }: {
+export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, progress, sets, targets, onTarget, store, actions, syncError, onSignIn, onAddExercise, onClose }: {
   date: string
   onDate: (d: string) => void
   plan: WeekPlan
@@ -21,9 +23,12 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   muscles: RegionId[]
   progress: Progress
   sets: LoggedSet[]
+  targets: Targets
+  onTarget: (code: string, t: Target) => void
   store: WorkoutStore | null
   actions: SetActions
   syncError: string | null
+  onSignIn: () => void
   onAddExercise: (code: string) => void
   onClose: () => void
 }) {
@@ -46,7 +51,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   /** The next unfinished machine after this one, wrapping round to any skipped earlier. */
   const nextAfter = (code: string) => {
     const i = codes.indexOf(code)
-    return [...codes.slice(i + 1), ...codes.slice(0, i)].find((c) => (progress.counts.get(c) ?? 0) < SETS_PER_EXERCISE) ?? null
+    return [...codes.slice(i + 1), ...codes.slice(0, i)].find((c) => (progress.counts.get(c) ?? 0) < targetFor(targets, c).sets) ?? null
   }
 
   return (
@@ -84,6 +89,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
 
       <main className="workout-body">
         <DateStrip date={date} onDate={onDate} plan={plan} overrides={overrides} />
+        <SyncBanner store={store} onSignIn={onSignIn} />
         {syncError && <p className="form-msg error" role="alert">{syncError}</p>}
 
         {muscles.length > 0 && (
@@ -103,7 +109,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
         )}
 
         <section>
-          <h3>Machines<small>{SETS_PER_EXERCISE} sets each</small></h3>
+          <h3>Machines<small>{codes.length}</small></h3>
           {codes.length === 0 && (
             <p className="muted empty">
               <Moon className="icon" size={16} aria-hidden /> Nothing planned. Pick another day, or add a machine below.
@@ -113,7 +119,8 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
             {codes.map((code) => {
               const ex = EXERCISE_BY_CODE.get(code)!
               const count = progress.counts.get(code) ?? 0
-              const done = count >= SETS_PER_EXERCISE
+              const target = targetFor(targets, code)
+              const done = count >= target.sets
               const isOpen = open === code
               const next = nextAfter(code)
               return (
@@ -123,8 +130,9 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
                     <span className="machine-name">
                       <b>{ex.name_en}</b>
                       <small className="muted">{ex.name_it !== ex.name_en ? `${ex.name_it} · ` : ''}{ex.primary.join(', ')}</small>
-                      <span className="set-dots" aria-label={`${count} of ${SETS_PER_EXERCISE} sets done`} role="img">
-                        {Array.from({ length: SETS_PER_EXERCISE }, (_, i) => <i key={i} className={i < count ? 'on' : ''} />)}
+                      <span className="set-dots" aria-label={`${count} of ${target.sets} sets done`} role="img">
+                        {Array.from({ length: target.sets }, (_, i) => <i key={i} className={i < count ? 'on' : ''} />)}
+                        <small aria-hidden>{target.sets} × {target.reps}</small>
                       </span>
                     </span>
                     <CaretDown className="icon machine-caret" size={18} aria-hidden />
@@ -136,6 +144,8 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
                       date={date}
                       store={store}
                       sets={sets.filter((s) => s.exercise_code === code)}
+                      target={target}
+                      onTarget={(t) => onTarget(code, t)}
                       actions={actions}
                       onNext={next ? () => setOpen(next) : null}
                     />

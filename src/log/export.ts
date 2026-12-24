@@ -1,6 +1,7 @@
 import { EXERCISE_BY_CODE } from '../muscles'
 import { todayISO, type Overrides, type WeekPlan } from '../plan'
 import { effectiveLoad, type LoggedSet } from './load'
+import type { Targets } from './targets'
 import type { WorkoutStore } from './store'
 
 export type DataExport = {
@@ -10,6 +11,7 @@ export type DataExport = {
   account: { id: string; email?: string; name?: string } | null
   profile: Record<string, unknown> | null
   plan: WeekPlan | null
+  exercise_targets: Targets
   plan_overrides: Overrides
   workout_sets: LoggedSet[]
 }
@@ -19,8 +21,8 @@ export async function collectExport(
   store: WorkoutStore,
   extra: { account: DataExport['account']; profile: DataExport['profile'] },
 ): Promise<{ data: DataExport | null; error: string | null }> {
-  const [plan, overrides, sets] = await Promise.all([store.loadPlan(), store.loadOverrides(), store.allSets()])
-  const error = plan.error ?? overrides.error ?? sets.error
+  const [plan, targets, overrides, sets] = await Promise.all([store.loadPlan(), store.loadTargets(), store.loadOverrides(), store.allSets()])
+  const error = plan.error ?? targets.error ?? overrides.error ?? sets.error
   if (error) return { data: null, error }
   return {
     data: {
@@ -29,6 +31,7 @@ export async function collectExport(
       exported_at: new Date().toISOString(),
       ...extra,
       plan: plan.plan,
+      exercise_targets: targets.targets,
       plan_overrides: overrides.overrides,
       workout_sets: sets.sets,
     },

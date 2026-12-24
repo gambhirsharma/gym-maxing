@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { EXERCISES, EXERCISE_BY_CODE, type Exercise } from '../src/muscles'
 import { DAYS, addDays, isISODate, resolveDay, toISODate, weekStart, type DayId, type WeekPlan } from '../src/plan'
 import { LOAD_INPUT_LABEL, formatLoad, groupSessions, nextSetDefaults, summarizeSession } from '../src/log/load'
+import { targetFor } from '../src/log/targets'
 import type { UserData } from './data'
 
 export const SERVER_INSTRUCTIONS = `GymMaxing is the user's gym training app: a weekly plan (Mon–Sun), per-date changes to it, and a log of sets (reps × weight).
@@ -263,7 +264,7 @@ export function createMcpServer(user: UserData) {
     {
       title: 'Exercise history',
       description:
-        "The user's recent sessions of one exercise, with the weight and reps to try next (one step heavier when every set last time reached 10+ reps).",
+        "The user's recent sessions of one exercise, with the weight and reps to try next (one step heavier when every set last time reached the rep target), and the user's sets and reps target.",
       inputSchema: { exercise_code: code, sessions: z.number().int().min(1).max(20).default(5) },
       annotations: { readOnlyHint: true },
     },
@@ -271,9 +272,11 @@ export function createMcpServer(user: UserData) {
       const ex = EXERCISE_BY_CODE.get(exercise_code)
       if (!ex) return problem(`Unknown exercise code ${exercise_code}.`)
       const grouped = groupSessions(await user.sets({ code: exercise_code, limit: 400 })).slice(0, sessions)
-      const next = nextSetDefaults(ex, grouped[0]?.sets)
+      const target = targetFor(await user.targets(), exercise_code)
+      const next = nextSetDefaults(ex, grouped[0]?.sets, target.reps)
       return json({
         exercise: describe(ex),
+        target,
         sessions: grouped.map((g) => ({ date: g.date, summary: summarizeSession(ex, g.sets) })),
         next: next.weight == null ? null : {
           last_weight: formatLoad(ex, next.weight),

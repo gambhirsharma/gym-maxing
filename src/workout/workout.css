@@ -53,8 +53,9 @@
 .machine-name small { font-size: 12px; }
 .machine-caret { color: var(--muted); transition: rotate 200ms var(--spring); }
 .open > .machine .machine-caret { rotate: 180deg; }
-.set-dots { display: flex; gap: 5px; margin-top: 4px; }
-.set-dots i { width: 26px; height: 5px; border-radius: var(--pill); background: var(--line-strong); }
+.set-dots { display: flex; align-items: center; gap: 5px; margin-top: 4px; }
+.set-dots small { margin-left: 5px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.set-dots i { flex: 0 1 26px; height: 5px; border-radius: var(--pill); background: var(--line-strong); }
 .set-dots i.on { background: var(--rust); }
 
 .counter { display: flex; flex-direction: column; gap: 12px; padding: 0 14px 14px; }

@@ -21,9 +21,18 @@ export function backend() {
   return client
 }
 
-/** Turn an SDK error into a sentence a user can act on. */
-export function friendlyError(error: { code?: string; status?: number; message?: string } | null | undefined) {
+/** The request never got an answer: retrying later can work. */
+export const UNREACHABLE = 'Can’t reach the server. Check your connection and try again.'
+export const SESSION_ENDED = 'You’ve been signed out. Sign in again to save your changes.'
+
+/**
+ * Turn an SDK error into a sentence a user can act on. Data API errors carry their HTTP status on
+ * the response, not the error, so pass it as `status`.
+ */
+export function friendlyError(error: { code?: string; status?: number; message?: string } | null | undefined, status?: number) {
   if (!error) return null
+  if (status === 0 || status === 408 || status === 429 || (status && status >= 500)) return UNREACHABLE
+  if (status === 401) return SESSION_ENDED
   switch (error.code) {
     case 'INVALID_EMAIL_OR_PASSWORD':
       return 'Wrong email or password.'
@@ -38,7 +47,7 @@ export function friendlyError(error: { code?: string; status?: number; message?:
     case 'EMAIL_NOT_VERIFIED':
       return 'Please verify your email first — check your inbox.'
   }
-  if (error.status === 0) return 'Can’t reach the server. Check your connection and try again.'
+  if (error.status === 0) return UNREACHABLE
   if (error.code === '23514') return 'One of the values is out of range.'
   return 'Something went wrong. Please try again.'
 }

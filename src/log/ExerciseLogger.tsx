@@ -3,10 +3,12 @@ import { Plus, TrendUp, X } from '@phosphor-icons/react'
 import type { Exercise } from '../muscles'
 import { fromISODate } from '../plan'
 import {
-  LOAD_INPUT_LABEL, REP_TARGET, effectiveLoad, formatLoad, groupSessions, kg, nextSetDefaults, pickerRange,
+  LOAD_INPUT_LABEL, effectiveLoad, formatLoad, groupSessions, kg, nextSetDefaults, pickerRange,
   snapToStep, summarizeSession, type LoggedSet, type NewSet,
 } from './load'
 import { Stepper } from './Stepper'
+import { TargetEditor } from './TargetEditor'
+import type { Target } from './targets'
 import type { WorkoutStore } from './store'
 
 const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
@@ -17,6 +19,8 @@ type Props = {
   store: WorkoutStore
   /** This exercise's sets on `date`, in the order they were logged. */
   sets: LoggedSet[]
+  target: Target
+  onTarget: (t: Target) => void
   onAdd: (s: NewSet) => Promise<string | null>
   onDelete: (id: string) => Promise<string | null>
 }
@@ -26,7 +30,7 @@ type Props = {
  * centred on the last weight used, with that weight and its reps pre-selected, so one tap on
  * "Log set" repeats the last set.
  */
-export function ExerciseLogger({ ex, date, store, sets, onAdd, onDelete }: Props) {
+export function ExerciseLogger({ ex, date, store, sets, target, onTarget, onAdd, onDelete }: Props) {
   const [past, setPast] = useState<LoggedSet[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -46,7 +50,7 @@ export function ExerciseLogger({ ex, date, store, sets, onAdd, onDelete }: Props
 
   const sessions = useMemo(() => groupSessions(past ?? []).slice(0, 5), [past])
   const lastSession = sessions[0]?.sets
-  const defaults = useMemo(() => nextSetDefaults(ex, lastSession), [ex, lastSession])
+  const defaults = useMemo(() => nextSetDefaults(ex, lastSession, target.reps), [ex, lastSession, target.reps])
 
   // Today's last set wins over last session; otherwise start from last session.
   const lastToday = sets[sets.length - 1]
@@ -59,8 +63,8 @@ export function ExerciseLogger({ ex, date, store, sets, onAdd, onDelete }: Props
     if (past == null || seeded.current) return
     seeded.current = true
     setWeight(seedWeight ?? (ex.load_type === 'bodyweight' ? 0 : ex.min_kg ?? ex.step_kg * 4))
-    setReps(seedReps ?? REP_TARGET)
-  }, [past, seedWeight, seedReps, ex])
+    setReps(seedReps ?? target.reps)
+  }, [past, seedWeight, seedReps, ex, target.reps])
 
   const step = ex.step_kg || 2.5
   const hasHistory = seedWeight != null && !(ex.load_type === 'bodyweight' && !seedWeight)
@@ -98,6 +102,7 @@ export function ExerciseLogger({ ex, date, store, sets, onAdd, onDelete }: Props
 
   return (
     <div className="logger">
+      <TargetEditor target={target} onChange={onTarget} />
       {sets.length > 0 && (
         <ol className="logged">
           {sets.map((s, i) => (
@@ -136,7 +141,7 @@ export function ExerciseLogger({ ex, date, store, sets, onAdd, onDelete }: Props
           {defaults.suggested != null && sets.length === 0 && (
             <button className="suggest" onClick={() => setWeight(defaults.suggested)}>
               <TrendUp size={15} aria-hidden />
-              {REP_TARGET}+ reps on every set last time. Try {formatLoad(ex, defaults.suggested)}
+              {target.reps}+ reps on every set last time. Try {formatLoad(ex, defaults.suggested)}
             </button>
           )}
 

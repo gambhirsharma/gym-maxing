@@ -1,4 +1,5 @@
 import type { Exercise, LoadType } from '../muscles'
+import { DEFAULT_TARGET } from './targets'
 
 /** One row of public.workout_sets. `weight_kg` is the number the user entered, read per `load_type`. */
 export type LoggedSet = {
@@ -26,9 +27,6 @@ export const LOAD_INPUT_LABEL: Record<LoadType, string> = {
   bodyweight: 'Added',
   assisted: 'Assist',
 }
-
-/** Reps that count as "hit the target" for the next-weight suggestion. */
-export const REP_TARGET = 10
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -123,12 +121,13 @@ export function summarizeSession(ex: Pick<Exercise, 'load_type' | 'bar_kg'>, set
 export function nextSetDefaults(
   ex: Pick<Exercise, 'load_type' | 'step_kg' | 'max_kg'>,
   lastSession: LoggedSet[] | undefined,
+  repTarget: number = DEFAULT_TARGET.reps,
 ): { weight: number | null; reps: number | null; suggested: number | null } {
   if (!lastSession?.length) return { weight: null, reps: null, suggested: null }
   const last = lastSession[lastSession.length - 1]
   const weight = last.weight_kg
   const reps = last.reps
-  const hit = lastSession.every((s) => (s.reps ?? 0) >= REP_TARGET)
+  const hit = lastSession.every((s) => (s.reps ?? 0) >= repTarget)
   let suggested: number | null = null
   if (hit && weight != null && !(ex.load_type === 'bodyweight' && weight === 0)) {
     const step = ex.step_kg || 2.5

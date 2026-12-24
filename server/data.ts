@@ -4,6 +4,7 @@ import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { EXERCISE_BY_CODE } from '../src/muscles'
 import { normalizePlan, type Overrides, type PlanOverride, type WeekPlan } from '../src/plan'
 import type { LoggedSet } from '../src/log/load'
+import { normalizeTargets, type Targets } from '../src/log/targets'
 
 /**
  * Server-side data access for the MCP endpoint.
@@ -68,6 +69,13 @@ export class UserData {
     const { data, error } = await this.db().from('plans').select('week').eq('user_id', this.userId).maybeSingle()
     fail('read plan', error)
     return { plan: normalizePlan((data as { week?: unknown } | null)?.week), saved: Boolean(data) }
+  }
+
+  /** Sets and reps targets the user has changed, by exercise code. */
+  async targets(): Promise<Targets> {
+    const { data, error } = await this.db().from('plans').select('targets').eq('user_id', this.userId).maybeSingle()
+    fail('read targets', error)
+    return normalizeTargets((data as { targets?: unknown } | null)?.targets)
   }
 
   async savePlan(plan: WeekPlan) {

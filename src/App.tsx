@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Vector3, type PerspectiveCamera } from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { ArrowArcRight, ArrowCounterClockwise, Barbell, CaretUp, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
+import { ArrowArcRight, ArrowCounterClockwise, Barbell, CaretUp, CloudSlash, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
 import { Body, type HoverInfo } from './Body'
 import {
   EXERCISE_BY_CODE,
@@ -17,9 +17,13 @@ import { AddExercise } from './log/AddExercise'
 import { DateStrip } from './log/DateStrip'
 import { ExerciseLogger } from './log/ExerciseLogger'
 import type { LoggedSet, NewSet } from './log/load'
-import { cloudStore, localPlan, localStore, type SetPatch, type WorkoutStore } from './log/store'
+import { targetFor, type Target, type Targets } from './log/targets'
+import { offlineStore, useSync, waitingChanges } from './log/offline'
+import { SyncBanner } from './log/SyncBanner'
+import { cloudStore, localPlan, localStore, localTargets, type SetPatch, type WorkoutStore } from './log/store'
 import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
-import { useSession } from './account/useSession'
+import { UNREACHABLE } from './account/backend'
+import { refreshSession, useSession } from './account/useSession'
 import { planProgress } from './workout/progress'
 import { WorkoutPage } from './workout/WorkoutPage'
 import { BrandMark } from './BrandMark'
@@ -92,6 +96,7 @@ const TOOLTIP_H = 120
 export default function App() {
   const [plan, setPlan] = useState(localPlan)
   const [overrides, setOverrides] = useState<Overrides>({})
+  const [targets, setTargets] = useState<Targets>(localTargets)
   const [date, setDate] = useState(todayISO)
   const [daySets, setDaySets] = useState<LoggedSet[]>([])
   const [openLog, setOpenLog] = useState<string | null>(null)
@@ -124,32 +129,61 @@ export default function App() {
   // Signed in: the plan and log live in the backend. Signed out (or no backend): in this browser.
   const userId = session.status === 'signed-in' ? session.user?.id : undefined
   const store = useMemo<WorkoutStore | null>(
-    () => (session.status === 'loading' ? null : userId ? cloudStore(userId) : localStore),
+    () => (session.status === 'loading' ? null : userId ? offlineStore(userId, cloudStore(userId)) : localStore),
     [session.status, userId],
   )
+  useEffect(() => store?.sync?.start(), [store])
+  const { epoch } = useSync(store)
+  const signIn = async () => {
+    await refreshSession()
+    account.open()
+  }
+  // Changes made while signed in that a sign-out left on this device.
+  const leftBehind = session.status === 'signed-out' ? waitingChanges() : 0
+  // The store whose targets are on screen. Saving before they load would overwrite them.
+  const targetsReady = useRef<WorkoutStore | null>(null)
+  const targetSave = useRef<Promise<void>>(Promise.resolve())
   // The plan as last read from / written to `store`, so loading it doesn't write it straight back.
   const savedPlan = useRef<{ store: WorkoutStore; json: string } | null>(null)
+  const planNow = useRef(plan)
+  planNow.current = plan
 
   useEffect(() => {
     if (!store) return
     let alive = true
-    savedPlan.current = null
-    Promise.all([store.loadPlan(), store.loadOverrides()]).then(async ([p, o]) => {
+    // When the connection returns this runs again for the same store, and edits stay possible.
+    if (savedPlan.current?.store !== store) savedPlan.current = null
+    if (targetsReady.current !== store) targetsReady.current = null
+    Promise.all([store.loadPlan(), store.loadOverrides(), store.loadTargets()]).then(async ([p, o, t]) => {
       if (!alive) return
       // A new account starts from the plan already in this browser.
       const next = p.plan ?? (p.error ? null : localPlan())
       if (next) {
-        if (!p.plan) await store.savePlan(next)
-        savedPlan.current = { store, json: JSON.stringify(next) }
-        setPlan(next)
+        if (!p.plan) {
+          await store.savePlan(next)
+          const mine = localTargets()
+          if (store.kind === 'cloud' && Object.keys(mine).length) {
+            t = { targets: mine, error: await store.saveTargets(mine) }
+          }
+        }
+        // An edit still waiting for typing to pause wins over what was just read.
+        const editing = savedPlan.current && savedPlan.current.json !== JSON.stringify(planNow.current)
+        if (!editing) {
+          savedPlan.current = { store, json: JSON.stringify(next) }
+          setPlan(next)
+        }
       }
       setOverrides(o.overrides)
-      setSyncError(p.error ?? o.error)
+      setTargets(t.targets)
+      targetsReady.current = t.error ? null : store
+      const error = p.error ?? o.error ?? t.error
+      // The sync banner already says there is no connection.
+      setSyncError(error === UNREACHABLE ? null : error)
     })
     return () => {
       alive = false
     }
-  }, [store])
+  }, [store, epoch])
 
   useEffect(() => {
     const saved = savedPlan.current
@@ -165,10 +199,10 @@ export default function App() {
     return () => clearTimeout(t)
   }, [plan, store])
 
+  useEffect(() => setDaySets([]), [store, date])
   useEffect(() => {
     if (!store) return
     let alive = true
-    setDaySets([])
     store.setsOn(date).then(({ sets, error }) => {
       if (!alive) return
       setDaySets(sets)
@@ -177,7 +211,7 @@ export default function App() {
     return () => {
       alive = false
     }
-  }, [store, date])
+  }, [store, date, epoch])
 
   useEffect(() => {
     setFocus(null)
@@ -219,6 +253,17 @@ export default function App() {
   const updateDay = (patch: Partial<DayPlan>) => {
     if (dayPlan.overridden) writeOverride(date, { name: dayPlan.name, exercises: dayPlan.exercises, ...patch }, 'name' in patch)
     else setPlan((p) => ({ ...p, [day]: { ...p[day], ...patch } }))
+  }
+
+  const setTarget = (code: string, t: Target) => {
+    if (!store || targetsReady.current !== store) {
+      setSyncError('Your targets haven’t loaded yet. Reload the page and try again.')
+      return
+    }
+    const next = { ...targets, [code]: t }
+    setTargets(next)
+    // One at a time, so the last change is the one that stays.
+    targetSave.current = targetSave.current.then(async () => setSyncError(await store.saveTargets(next)))
   }
 
   const moveSession = (to: string) => {
@@ -276,7 +321,7 @@ export default function App() {
   const primary = [...dayActivation].filter(([, a]) => a.level === 2).map(([r]) => r)
   const secondary = [...dayActivation].filter(([, a]) => a.level === 1).map(([r]) => r)
 
-  const progress = planProgress(dayPlan.exercises, daySets)
+  const progress = planProgress(dayPlan.exercises, daySets, targets)
 
   const hoverAct = hover ? shownActivation.get(hover.region) : undefined
   const exName = (c: string) => `${c} ${EXERCISE_BY_CODE.get(c)?.name_en ?? ''}`
@@ -401,6 +446,14 @@ export default function App() {
 
         <DateStrip date={date} onDate={setDate} plan={plan} overrides={overrides} />
 
+        <SyncBanner store={store} onSignIn={signIn} />
+        {leftBehind > 0 && (
+          <p className="sync-banner" role="status">
+            <CloudSlash className="icon" size={18} aria-hidden />
+            <span>{leftBehind} {leftBehind === 1 ? 'change' : 'changes'} from your account saved on this device. Sign in to upload.</span>
+            <button className="pill" onClick={() => account.open()}>Sign in</button>
+          </p>
+        )}
         {syncError && (
           <p className="form-msg error sync-error" role="alert">
             {syncError}
@@ -505,7 +558,9 @@ export default function App() {
                   <span className="code">{ex.code}</span>
                   <span>
                     <b>{ex.name_en}</b>
-                    <small className="muted">{planned ? ex.name_it : 'Logged, not in the plan'}</small>
+                    <small className="muted">
+                      {planned ? `${targetFor(targets, code).sets} × ${targetFor(targets, code).reps} · ${ex.name_it}` : 'Logged, not in the plan'}
+                    </small>
                     <small>
                       <span className="p">{ex.primary.join(', ')}</span>
                       {ex.secondary.length > 0 && <span className="s"> · {ex.secondary.join(', ')}</span>}
@@ -534,7 +589,7 @@ export default function App() {
                   </button>
                 )}
                 {open && store && (
-                  <ExerciseLogger ex={ex} date={date} store={store} sets={logged} onAdd={addSet} onDelete={deleteSet} />
+                  <ExerciseLogger ex={ex} date={date} store={store} sets={logged} target={targetFor(targets, code)} onTarget={(t) => setTarget(code, t)} onAdd={addSet} onDelete={deleteSet} />
                 )}
               </li>
             )
@@ -562,9 +617,12 @@ export default function App() {
           muscles={primary}
           progress={progress}
           sets={daySets}
+          targets={targets}
+          onTarget={setTarget}
           store={store}
           actions={{ add: insertSet, update: updateSet, remove: deleteSet }}
           syncError={syncError}
+          onSignIn={signIn}
           onAddExercise={(code) => writeOverride(date, {
             name: dayPlan.exercises.length || dayPlan.overridden ? dayPlan.name : 'Extra session',
             exercises: [...dayPlan.exercises, code],

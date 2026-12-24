@@ -2,17 +2,25 @@ import { backend, friendlyError } from '../account/backend'
 import { EXERCISE_BY_CODE } from '../muscles'
 import { DEFAULT_PLAN, normalizePlan, type Overrides, type PlanOverride, type WeekPlan } from '../plan'
 import type { LoggedSet, NewSet } from './load'
+import type { Sync } from './offline'
+import { normalizeTargets, type Targets } from './targets'
 
 /**
  * Where the plan and the workout log live. Signed-in users keep them in the Amplify backend
- * (own-row RLS); signed-out users keep them in this browser's localStorage.
+ * (own-row RLS), written on this device first (offline.ts); signed-out users keep them in this
+ * browser's localStorage.
  * Every method resolves with an error sentence instead of throwing.
  */
 export type WorkoutStore = {
   kind: 'cloud' | 'local'
+  /** Uploading of changes saved on this device; absent when there is nowhere to upload to. */
+  sync?: Sync
   /** The saved weekly plan, or null when this user has none yet. */
   loadPlan(): Promise<{ plan: WeekPlan | null; error: string | null }>
   savePlan(plan: WeekPlan): Promise<string | null>
+  loadTargets(): Promise<{ targets: Targets; error: string | null }>
+  /** Needs a saved plan to attach to; the app saves one when it first loads. */
+  saveTargets(targets: Targets): Promise<string | null>
   loadOverrides(): Promise<{ overrides: Overrides; error: string | null }>
   saveOverride(o: PlanOverride): Promise<string | null>
   deleteOverride(date: string): Promise<string | null>
@@ -42,75 +50,116 @@ function loadTypeOf(code: string) {
   return ex.load_type
 }
 
+/** Fills in what the caller leaves out, including the id. */
+export function newSet(s: NewSet): LoggedSet {
+  return {
+    id: crypto.randomUUID(),
+    set_index: 1,
+    rpe: null,
+    source: 'app',
+    ...s,
+    load_type: loadTypeOf(s.exercise_code),
+    created_at: new Date().toISOString(),
+  }
+}
+
 // ---------- Cloud ----------
 
-export function cloudStore(userId: string): WorkoutStore {
+/** Give up on a stalled write, so it can't arrive after a newer one. */
+const WRITE_TIMEOUT = 10_000
+export const SET_GONE = 'That set was deleted somewhere else.'
+
+/** The backend itself. The app uses it through `offlineStore`. */
+export type CloudStore = Omit<WorkoutStore, 'kind' | 'sync' | 'addSet'> & {
+  /** Inserts a set under the id it got on this device, so sending it twice can't duplicate it. */
+  putSet(s: LoggedSet): Promise<string | null>
+  /** The newest sets of every exercise. */
+  recentSets(limit: number): Promise<{ sets: LoggedSet[]; error: string | null }>
+}
+
+export function cloudStore(userId: string): CloudStore {
   const db = () => backend()
+  const signal = () => AbortSignal.timeout(WRITE_TIMEOUT)
   return {
-    kind: 'cloud',
     async loadPlan() {
-      const { data, error } = await db().from('plans').select('week').eq('user_id', userId).maybeSingle()
-      return { plan: data ? normalizePlan((data as { week: unknown }).week) : null, error: friendlyError(error) }
+      const { data, error, status } = await db().from('plans').select('week').eq('user_id', userId).maybeSingle()
+      return { plan: data ? normalizePlan((data as { week: unknown }).week) : null, error: friendlyError(error, status) }
     },
     async savePlan(plan) {
-      const { error } = await db()
+      const { error, status } = await db()
         .from('plans')
         .upsert({ user_id: userId, week: plan, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-      return friendlyError(error)
+        .abortSignal(signal())
+      return friendlyError(error, status)
+    },
+    async loadTargets() {
+      const { data, error, status } = await db().from('plans').select('targets').eq('user_id', userId).maybeSingle()
+      return { targets: normalizeTargets((data as { targets?: unknown } | null)?.targets), error: friendlyError(error, status) }
+    },
+    async saveTargets(targets) {
+      const { data, error, status } = await db().from('plans').update({ targets }).eq('user_id', userId).select('user_id').abortSignal(signal())
+      if (!error && !data?.length) return 'Couldn’t save the target. Reload the page and try again.'
+      return friendlyError(error, status)
     },
     async loadOverrides() {
-      const { data, error } = await db().from('plan_overrides').select('date, name, exercises').eq('user_id', userId)
+      const { data, error, status } = await db().from('plan_overrides').select('date, name, exercises').eq('user_id', userId)
       const overrides: Overrides = {}
       for (const o of (data ?? []) as PlanOverride[]) overrides[o.date] = o
-      return { overrides, error: friendlyError(error) }
+      return { overrides, error: friendlyError(error, status) }
     },
     async saveOverride(o) {
-      const { error } = await db()
+      const { error, status } = await db()
         .from('plan_overrides')
         .upsert({ user_id: userId, ...o, updated_at: new Date().toISOString() }, { onConflict: 'user_id,date' })
-      return friendlyError(error)
+        .abortSignal(signal())
+      return friendlyError(error, status)
     },
     async deleteOverride(date) {
-      const { error } = await db().from('plan_overrides').delete().eq('user_id', userId).eq('date', date)
-      return friendlyError(error)
+      const { error, status } = await db().from('plan_overrides').delete().eq('user_id', userId).eq('date', date).abortSignal(signal())
+      return friendlyError(error, status)
     },
     async setsOn(date) {
-      const { data, error } = await db()
+      const { data, error, status } = await db()
         .from('workout_sets')
         .select(SET_COLUMNS)
         .eq('user_id', userId)
         .eq('performed_on', date)
         .order('created_at')
-      return { sets: ((data ?? []) as Record<string, unknown>[]).map(toSet), error: friendlyError(error) }
+      return { sets: ((data ?? []) as Record<string, unknown>[]).map(toSet), error: friendlyError(error, status) }
     },
     async history(code, { before, limit = 100 } = {}) {
       let q = db().from('workout_sets').select(SET_COLUMNS).eq('user_id', userId).eq('exercise_code', code)
       if (before) q = q.lt('performed_on', before)
-      const { data, error } = await q.order('performed_on', { ascending: false }).order('set_index').limit(limit)
-      return { sets: ((data ?? []) as Record<string, unknown>[]).map(toSet), error: friendlyError(error) }
+      const { data, error, status } = await q.order('performed_on', { ascending: false }).order('set_index').limit(limit)
+      return { sets: ((data ?? []) as Record<string, unknown>[]).map(toSet), error: friendlyError(error, status) }
     },
-    async addSet(s) {
-      const { data, error } = await db()
+    async recentSets(limit) {
+      const { data, error, status } = await db()
         .from('workout_sets')
-        .insert({ user_id: userId, source: 'app', ...s, set_index: s.set_index ?? 1, load_type: loadTypeOf(s.exercise_code) })
         .select(SET_COLUMNS)
-        .single()
-      return { set: data ? toSet(data as Record<string, unknown>) : null, error: friendlyError(error) }
+        .eq('user_id', userId)
+        .order('performed_on', { ascending: false })
+        .limit(limit)
+      return { sets: ((data ?? []) as Record<string, unknown>[]).map(toSet), error: friendlyError(error, status) }
+    },
+    async putSet(s) {
+      const { error, status } = await db().from('workout_sets').upsert({ user_id: userId, ...s }, { onConflict: 'id' }).abortSignal(signal())
+      return friendlyError(error, status)
     },
     async updateSet(id, patch) {
-      const { data, error } = await db().from('workout_sets').update(patch).eq('id', id).eq('user_id', userId).select('id')
-      if (!error && !data?.length) return 'That set was deleted somewhere else.'
-      return friendlyError(error)
+      const { data, error, status } = await db().from('workout_sets').update(patch).eq('id', id).eq('user_id', userId).select('id').abortSignal(signal())
+      if (!error && !data?.length) return SET_GONE
+      return friendlyError(error, status)
     },
     async deleteSet(id) {
-      const { error } = await db().from('workout_sets').delete().eq('id', id).eq('user_id', userId)
-      return friendlyError(error)
+      const { error, status } = await db().from('workout_sets').delete().eq('id', id).eq('user_id', userId).abortSignal(signal())
+      return friendlyError(error, status)
     },
     async allSets() {
       // Page through, in case the log is longer than one response.
       const out: LoggedSet[] = []
       for (let from = 0; ; from += 1000) {
-        const { data, error } = await db()
+        const { data, error, status } = await db()
           .from('workout_sets')
           .select(SET_COLUMNS)
           .eq('user_id', userId)
@@ -118,7 +167,7 @@ export function cloudStore(userId: string): WorkoutStore {
           .order('exercise_code')
           .order('set_index')
           .range(from, from + 999)
-        if (error) return { sets: out, error: friendlyError(error) }
+        if (error) return { sets: out, error: friendlyError(error, status) }
         const rows = ((data ?? []) as Record<string, unknown>[]).map(toSet)
         out.push(...rows)
         if (rows.length < 1000) return { sets: out, error: null }
@@ -129,7 +178,7 @@ export function cloudStore(userId: string): WorkoutStore {
 
 // ---------- This browser ----------
 
-const KEYS = { plan: 'gymx.plan.v1', overrides: 'gymx.overrides.v1', sets: 'gymx.sets.v1' }
+const KEYS = { plan: 'gymx.plan.v1', overrides: 'gymx.overrides.v1', targets: 'gymx.targets.v1', sets: 'gymx.sets.v1' }
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -155,6 +204,9 @@ export function localPlan(): WeekPlan {
   return raw ? normalizePlan(raw) : structuredClone(DEFAULT_PLAN)
 }
 
+/** Targets saved in this browser (also used to seed a new account). */
+export const localTargets = () => normalizeTargets(read<unknown>(KEYS.targets, null))
+
 export const localStore: WorkoutStore = {
   kind: 'local',
   async loadPlan() {
@@ -162,6 +214,12 @@ export const localStore: WorkoutStore = {
   },
   async savePlan(plan) {
     return write(KEYS.plan, plan)
+  },
+  async loadTargets() {
+    return { targets: localTargets(), error: null }
+  },
+  async saveTargets(targets) {
+    return write(KEYS.targets, targets)
   },
   async loadOverrides() {
     return { overrides: read<Overrides>(KEYS.overrides, {}), error: null }
@@ -185,15 +243,7 @@ export const localStore: WorkoutStore = {
     return { sets, error: null }
   },
   async addSet(s) {
-    const set: LoggedSet = {
-      id: crypto.randomUUID(),
-      set_index: 1,
-      rpe: null,
-      source: 'app',
-      ...s,
-      load_type: loadTypeOf(s.exercise_code),
-      created_at: new Date().toISOString(),
-    }
+    const set = newSet(s)
     const error = write(KEYS.sets, [...read<LoggedSet[]>(KEYS.sets, []), set])
     return { set: error ? null : set, error }
   },
