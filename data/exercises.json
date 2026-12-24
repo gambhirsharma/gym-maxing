@@ -22,7 +22,11 @@
       "secondary": [
         "front delts",
         "triceps"
-      ]
+      ],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "A02",
@@ -34,7 +38,11 @@
       "primary": [
         "chest"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "A03",
@@ -47,7 +55,11 @@
         "triceps",
         "lower chest"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "A04",
@@ -62,7 +74,9 @@
       "secondary": [
         "triceps",
         "front delts"
-      ]
+      ],
+      "load_type": "bodyweight",
+      "step_kg": 2.5
     },
     {
       "code": "A06",
@@ -77,7 +91,11 @@
       "secondary": [
         "front delts",
         "triceps"
-      ]
+      ],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "A10",
@@ -92,7 +110,11 @@
       "secondary": [
         "front delts",
         "triceps"
-      ]
+      ],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "A16",
@@ -104,7 +126,11 @@
       "primary": [
         "chest"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "A18",
@@ -116,7 +142,11 @@
       "primary": [
         "upper chest"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "A19",
@@ -130,7 +160,10 @@
       ],
       "secondary": [
         "lats"
-      ]
+      ],
+      "load_type": "plates_per_side",
+      "step_kg": 1.25,
+      "bar_kg": 20
     },
     {
       "code": "A20",
@@ -143,7 +176,9 @@
         "lower chest",
         "triceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "bodyweight",
+      "step_kg": 2.5
     },
     {
       "code": "A21",
@@ -155,7 +190,11 @@
       "primary": [
         "chest"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 2.5,
+      "min_kg": 2.5,
+      "max_kg": 60
     },
     {
       "code": "B01",
@@ -170,7 +209,11 @@
       ],
       "secondary": [
         "biceps"
-      ]
+      ],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "B02",
@@ -184,7 +227,11 @@
       ],
       "secondary": [
         "biceps"
-      ]
+      ],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "B04",
@@ -198,7 +245,10 @@
       ],
       "secondary": [
         "biceps"
-      ]
+      ],
+      "load_type": "assisted",
+      "step_kg": 5,
+      "max_kg": 60
     },
     {
       "code": "B12",
@@ -213,7 +263,11 @@
       ],
       "secondary": [
         "biceps"
-      ]
+      ],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "B13",
@@ -226,7 +280,10 @@
         "mid back",
         "lats"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 2.5,
+      "bar_kg": 0
     },
     {
       "code": "B14",
@@ -239,7 +296,10 @@
         "mid back",
         "lats"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 2.5,
+      "bar_kg": 0
     },
     {
       "code": "B21",
@@ -251,7 +311,11 @@
       "primary": [
         "lats"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "B23",
@@ -264,7 +328,10 @@
         "lats",
         "upper back"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 2.5,
+      "bar_kg": 0
     },
     {
       "code": "C01",
@@ -277,7 +344,11 @@
         "rear delts",
         "upper back"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "C02",
@@ -292,7 +363,11 @@
       ],
       "secondary": [
         "triceps"
-      ]
+      ],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "C03",
@@ -304,7 +379,11 @@
       "primary": [
         "side delts"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "C06",
@@ -320,7 +399,11 @@
       ],
       "secondary": [
         "triceps"
-      ]
+      ],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "C09",
@@ -333,7 +416,10 @@
         "side delts",
         "traps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 1.25,
+      "bar_kg": 10
     },
     {
       "code": "C11",
@@ -345,7 +431,11 @@
       "primary": [
         "side delts"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "C13",
@@ -357,7 +447,11 @@
       "primary": [
         "side delts"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "C14",
@@ -370,7 +464,10 @@
         "rear delts",
         "upper back"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 2.5,
+      "bar_kg": 0
     },
     {
       "code": "C15",
@@ -382,7 +479,11 @@
       "primary": [
         "rear delts"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "C16",
@@ -394,7 +495,11 @@
       "primary": [
         "front delts"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "C18",
@@ -406,7 +511,11 @@
       "primary": [
         "rotator cuff"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "C19",
@@ -418,7 +527,11 @@
       "primary": [
         "rotator cuff"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "C20",
@@ -430,7 +543,11 @@
       "primary": [
         "rotator cuff"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "C21",
@@ -443,7 +560,11 @@
         "rear delts",
         "upper back"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "D01",
@@ -455,7 +576,11 @@
       "primary": [
         "biceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "D02",
@@ -467,7 +592,10 @@
       "primary": [
         "biceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 1.25,
+      "bar_kg": 20
     },
     {
       "code": "D04",
@@ -479,7 +607,11 @@
       "primary": [
         "biceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "D05",
@@ -491,7 +623,11 @@
       "primary": [
         "biceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "D06",
@@ -503,7 +639,10 @@
       "primary": [
         "biceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 1.25,
+      "bar_kg": 10
     },
     {
       "code": "D07",
@@ -515,7 +654,11 @@
       "primary": [
         "biceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "D08",
@@ -527,7 +670,11 @@
       "primary": [
         "biceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "D10",
@@ -540,7 +687,10 @@
         "forearms",
         "brachialis"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 1.25,
+      "bar_kg": 10
     },
     {
       "code": "D11",
@@ -552,7 +702,11 @@
       "primary": [
         "triceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "D14",
@@ -564,7 +718,11 @@
       "primary": [
         "triceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "D16",
@@ -576,7 +734,10 @@
       "primary": [
         "triceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 1.25,
+      "bar_kg": 10
     },
     {
       "code": "D17",
@@ -588,7 +749,10 @@
       "primary": [
         "triceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 1.25,
+      "bar_kg": 10
     },
     {
       "code": "D18",
@@ -600,7 +764,11 @@
       "primary": [
         "triceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "D20",
@@ -612,7 +780,9 @@
       "primary": [
         "triceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "bodyweight",
+      "step_kg": 2.5
     },
     {
       "code": "D21",
@@ -624,7 +794,11 @@
       "primary": [
         "triceps"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "E01",
@@ -639,7 +813,11 @@
       ],
       "secondary": [
         "hamstrings"
-      ]
+      ],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "E04",
@@ -651,7 +829,11 @@
       "primary": [
         "quads"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "E05",
@@ -663,7 +845,11 @@
       "primary": [
         "hamstrings"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "stack",
+      "step_kg": 5,
+      "min_kg": 5,
+      "max_kg": 120
     },
     {
       "code": "E08",
@@ -676,7 +862,10 @@
         "quads",
         "glutes"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 2.5,
+      "bar_kg": 0
     },
     {
       "code": "E14",
@@ -689,7 +878,10 @@
         "quads",
         "glutes"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 2.5,
+      "bar_kg": 0
     },
     {
       "code": "E16",
@@ -701,7 +893,10 @@
       "primary": [
         "calves"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 2.5,
+      "bar_kg": 0
     },
     {
       "code": "E17",
@@ -713,7 +908,10 @@
       "primary": [
         "calves"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "plates_per_side",
+      "step_kg": 2.5,
+      "bar_kg": 0
     },
     {
       "code": "F11",
@@ -725,7 +923,11 @@
       "primary": [
         "obliques"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "dumbbell_each",
+      "step_kg": 2,
+      "min_kg": 2,
+      "max_kg": 50
     },
     {
       "code": "F12",
@@ -737,7 +939,9 @@
       "primary": [
         "abs"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "bodyweight",
+      "step_kg": 2.5
     },
     {
       "code": "F17",
@@ -751,7 +955,9 @@
       ],
       "secondary": [
         "hip flexors"
-      ]
+      ],
+      "load_type": "bodyweight",
+      "step_kg": 2.5
     },
     {
       "code": "F20",
@@ -763,7 +969,9 @@
       "primary": [
         "obliques"
       ],
-      "secondary": []
+      "secondary": [],
+      "load_type": "bodyweight",
+      "step_kg": 2.5
     }
   ]
 }

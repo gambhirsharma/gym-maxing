@@ -226,3 +226,23 @@
   .nav-text small { display: block; font-size: 12px; color: var(--muted); }
   .account-content { padding: 32px 40px 40px; }
 }
+
+/* ---------- AI assistants ---------- */
+.token-form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.token-form .field { flex: 1; min-width: 180px; }
+.fresh-token {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius);
+  background: var(--accent-surface); border: 1px solid color-mix(in srgb, var(--rust) 45%, transparent);
+}
+.fresh-token b { font-size: 13px; color: var(--rust-text); }
+.token-row { display: flex; align-items: center; gap: 8px; }
+.token-row code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.snippet { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.snippet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.snippet-head .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.snippet pre {
+  margin: 0; padding: 10px 12px; overflow-x: auto; border-radius: 10px; background: var(--bg); border: 1px solid var(--line);
+  font-size: 12px; line-height: 1.5;
+}
+.small-print { margin: 0; font-size: 12px; }
+.examples { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }

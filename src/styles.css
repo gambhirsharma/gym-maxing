@@ -125,17 +125,41 @@ button:not(:disabled):active { transform: scale(0.97); }
 .panel h3 { margin: 6px 0 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.1px; color: var(--text); }
 .panel h3 small { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 
+/* ---------- Date strip: one week, arrows and a date picker for any other date ---------- */
+.date-strip { display: flex; flex-direction: column; gap: 8px; }
+.date-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.date-strip-head > b { font-size: 15px; font-weight: 600; }
+.date-strip-nav { display: flex; align-items: center; gap: 6px; }
+.round, .pill {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  background: var(--surface); border: 1px solid transparent; color: var(--text);
+}
+.round { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+.pill { min-height: 34px; padding: 0 13px; border-radius: var(--pill); font-size: 13px; font-weight: 600; white-space: nowrap; }
+/* A native date input stretched invisibly over its button, so the system picker opens on tap */
+.date-pick input, .pill input[type='date'] {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0;
+}
+.date-pick input::-webkit-calendar-picker-indicator, .pill input::-webkit-calendar-picker-indicator {
+  position: absolute; inset: 0; width: auto; height: auto; cursor: pointer;
+}
+
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .days button {
-  position: relative; min-height: 56px; background: var(--surface); border: 1px solid transparent; border-radius: 10px;
-  padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+  position: relative; min-height: 62px; background: var(--surface); border: 1px solid transparent; border-radius: 10px;
+  padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer;
 }
-.days button b { font-size: 13px; }
+.days button b { font-size: 16px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .days button small { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.days button.active { border-color: var(--rust); background: var(--rust); color: var(--on-accent); }
+.days button small.wd { font-size: 11px; font-weight: 600; }
+.days button.changed { border-color: var(--line-strong); border-style: dashed; }
+.days button.active { border-color: var(--rust); border-style: solid; background: var(--rust); color: var(--on-accent); }
 .days button.active small { color: var(--on-accent); opacity: 0.75; }
 .days .dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--rust); }
 .days button.active .dot { background: var(--on-accent); }
+
+.sync-error { justify-content: space-between; padding: 8px 6px 8px 14px; border-radius: var(--radius); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.sync-error button { flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: none; border: 0; border-radius: 50%; color: inherit; cursor: pointer; }
 
 /* The day at a glance: one solid rust card */
 .hero {
@@ -154,9 +178,9 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .day-name::placeholder { color: color-mix(in srgb, var(--on-accent) 50%, transparent); font-weight: 600; }
 .day-name:focus { outline: none; background: color-mix(in srgb, var(--on-accent) 10%, transparent); }
-.hero-stats { display: flex; align-items: baseline; gap: 6px; font-size: 14px; font-weight: 500; padding-right: 52px; }
+.hero-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 14px; font-weight: 500; padding-right: 52px; }
 .hero-stats b { font-size: 30px; font-weight: 700; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
-.hero-stats span { opacity: 0.7; }
+.hero-stats span { opacity: 0.7; white-space: nowrap; }
 .hero-badge {
   position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%;
   display: grid; place-items: center; background: var(--on-accent); color: var(--rust);
@@ -179,6 +203,12 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .add option, .add optgroup { color: var(--text); background: var(--surface-solid); font-weight: 400; }
 
+/* Whether edits change the weekly plan or just this date, and per-date actions */
+.session-bar { display: flex; flex-direction: column; gap: 8px; }
+.session-bar > span { font-size: 13px; }
+.session-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.session-actions .pill { color: var(--text); }
+
 .summary { display: flex; flex-direction: column; gap: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: var(--pill); border: 1px solid transparent; }
@@ -192,9 +222,9 @@ button:not(:disabled):active { transform: scale(0.97); }
   list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
   background: var(--surface); border-radius: var(--radius-lg); overflow: hidden;
 }
-.exercises li { position: relative; display: flex; align-items: center; transition: background-color var(--fast); }
-.exercises li + li::before { content: ''; position: absolute; top: 0; left: 70px; right: 0; height: 1px; background: var(--hairline); }
-.exercises li.focused { background: var(--accent-surface); }
+.exercises > li { position: relative; display: flex; flex-wrap: wrap; align-items: center; transition: background-color var(--fast); }
+.exercises > li + li::before { content: ''; position: absolute; top: 0; left: 70px; right: 0; height: 1px; background: var(--hairline); }
+.exercises > li.focused { background: var(--accent-surface); }
 .ex-main {
   flex: 1; min-width: 0; display: flex; gap: 10px; align-items: flex-start; text-align: left;
   background: none; border: 0; border-radius: 0; padding: 13px 4px 13px 14px; cursor: pointer;
@@ -210,12 +240,85 @@ button:not(:disabled):active { transform: scale(0.97); }
   background: var(--bg); min-width: 44px; text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.exercises li.focused .code { background: var(--rust); color: var(--on-accent); }
+.exercises > li.focused .code { background: var(--rust); color: var(--on-accent); }
 .remove {
   flex: none; width: 36px; height: 36px; margin: 0 10px 0 4px; display: grid; place-items: center;
   background: var(--surface-2); border: 0; border-radius: 50%; color: var(--muted); cursor: pointer;
 }
 .remove:active { color: var(--danger-text); }
+
+/* "Log" / "3 sets" button on each exercise row */
+.log-toggle {
+  flex: none; min-width: 52px; height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  background: var(--surface-2); border: 0; border-radius: var(--pill); color: var(--rust-text); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.log-toggle.has-sets { background: var(--rust); color: var(--on-accent); }
+.log-toggle b { font-size: 14px; }
+.exercises > li.open { background: var(--accent-surface); }
+.exercises > li:not(:has(.remove)) .log-toggle { margin-right: 10px; }
+
+/* ---------- Set logger ---------- */
+.logger { flex-basis: 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 2px 14px 14px; }
+.logger-note { margin: 0; font-size: 13px; }
+.logged { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.logged li { display: flex; align-items: center; gap: 10px; font-size: 14px; flex-wrap: nowrap; }
+
+.set-no {
+  flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--rust); color: var(--on-accent); font-size: 12px; font-weight: 700;
+}
+.logged li > span:nth-child(2) { flex: 1; }
+.set-del {
+  flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: none; color: var(--muted); cursor: pointer;
+}
+
+/* Quick weight picker: a scrolling row of chips centred on the last weight */
+.weight-chips {
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth;
+  margin: 0 -14px; padding: 2px 14px; scroll-padding: 0 14px;
+}
+.weight-chips::-webkit-scrollbar { display: none; }
+.weight-chips button {
+  position: relative; flex: none; min-width: 52px; min-height: 40px; padding: 0 12px; cursor: pointer;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--pill);
+  font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.weight-chips button.last { border-color: var(--line-strong); }
+.weight-chips button.up { border-color: var(--tan); color: var(--tan-text); }
+.weight-chips button[aria-pressed='true'] { background: var(--rust); border-color: var(--rust); color: var(--on-accent); }
+.suggest {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; cursor: pointer;
+  background: color-mix(in srgb, var(--tan) 16%, transparent); color: var(--tan-text); border: 0; border-radius: var(--pill);
+  font-size: 12px; font-weight: 600; text-align: left;
+}
+
+.steppers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stepper { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stepper-label { font-size: 12px; color: var(--muted); }
+.stepper-row { display: flex; align-items: center; min-width: 0; background: var(--bg); border-radius: var(--pill); padding: 3px; }
+.stepper-row button {
+  flex: none; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer;
+  background: var(--surface-2); border: 0; border-radius: 50%;
+}
+/* 16px+ so iOS doesn't zoom on focus */
+.stepper-row input {
+  flex: 1; min-width: 0; width: 100%; text-align: center; background: none; border: 0; padding: 0;
+  font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.stepper-row input:focus { outline: none; }
+.stepper-row:focus-within { box-shadow: 0 0 0 2px var(--rust); }
+.stepper-hint { font-size: 12px; text-align: center; }
+.btn-log {
+  min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  background: var(--rust); color: var(--on-accent); border: 0; border-radius: var(--pill); font-weight: 700; font-size: 15px;
+}
+.btn-log:disabled { opacity: 0.55; cursor: default; }
+.history h4 { margin: 2px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.history ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.history li { display: grid; grid-template-columns: 92px 1fr; gap: 8px; font-size: 13px; }
+
+
 .reset {
   margin-top: auto; min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 8px;
   background: none; border: 1px solid var(--line); border-radius: var(--pill);
@@ -282,9 +385,14 @@ button:not(:disabled):active { transform: scale(0.97); }
 
 @media (hover: hover) {
   .days button:not(.active):hover { background: var(--surface-2); }
+  .round:hover, .pill:hover { background: var(--surface-2); }
+  .log-toggle:not(.has-sets):hover { background: var(--line-strong); }
+  .log-toggle.has-sets:hover, .btn-log:not(:disabled):hover { background: var(--rust-hover); }
+  .weight-chips button:not([aria-pressed='true']):hover { border-color: var(--rust); }
+  .set-del:hover { color: var(--danger-text); }
   .focus-banner button:hover { background: var(--rust-hover); }
-  .exercises li:not(.focused):hover { background: var(--surface-2); }
-  .exercises li:not(.focused):hover .remove { background: var(--line-strong); }
+  .exercises > li:not(.focused):not(.open):hover { background: var(--surface-2); }
+  .exercises > li:not(.focused):not(.open):hover .remove { background: var(--line-strong); }
   .add:hover { border-color: var(--rust); }
   .remove:hover { color: var(--danger-text); }
   .reset:hover { color: var(--text); border-color: var(--line-strong); }
