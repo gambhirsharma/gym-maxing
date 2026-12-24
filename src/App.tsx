@@ -15,6 +15,7 @@ import { DAYS, DAY_LABEL, DEFAULT_PLAN, loadPlan, savePlan, todayId, type DayId 
 import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
 import { useSession } from './account/useSession'
 import { BrandMark } from './BrandMark'
+import { ViewerBoundary } from './ViewerBoundary'
 
 const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']
 
@@ -135,6 +136,7 @@ export default function App() {
   return (
     <div className="app" style={sheetTop == null ? undefined : ({ '--sheet-top': `${sheetTop}px` } as CSSProperties)}>
       <section className="viewer">
+        <ViewerBoundary>
         <Canvas shadows dpr={[1, 2]} frameloop={account.section ? "never" : "demand"} camera={{ position: [0, CAM.y, CAM.distance], fov: 38 }} onPointerMissed={() => setHover(null)}>
           <color attach="background" args={['#131312']} />
           <Framing distance={framing.distance} shift={framing.shift} />
@@ -158,6 +160,7 @@ export default function App() {
             maxPolarAngle={Math.PI / 1.8}
           />
         </Canvas>
+        </ViewerBoundary>
 
         <div className="view-toggle glass" data-side={side} role="group" aria-label="Body view">
           <button aria-pressed={side === 'front'} onClick={() => setView('front')}>Front</button>
