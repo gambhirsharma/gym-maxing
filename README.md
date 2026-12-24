@@ -74,6 +74,17 @@ The `/api` server (`server/`) holds the MCP endpoint. Deployed, Amplify routes `
 AMPLIFY_BACKEND_URL=http://localhost:3001 pnpm dev:api   # http://127.0.0.1:8787/api, proxied by `pnpm dev` at /api
 ```
 
+### Test on your phone with Tailscale
+
+With `aws amplifygen3 local run` (and optionally `dev:api`) running, and Tailscale on both devices:
+
+```bash
+sudo tailscale serve --bg 5173   # prints https://<machine>.<tailnet>.ts.net, reachable only on your tailnet
+sudo tailscale serve reset       # removes all serve config when you're done
+```
+
+Open the HTTPS URL, not `http://<ip>:5173`: logging sets and creating tokens need a secure page, and the dev server only proxies the local backend for `.ts.net` addresses.
+
 ## Connect your AI assistant
 
 GymMaxing is an [MCP](https://modelcontextprotocol.io) server at `https://<your-app>/api/mcp` (Streamable HTTP).

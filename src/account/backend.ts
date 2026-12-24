@@ -5,7 +5,11 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
  * The URL and publishable key are inlined at build time by vite.config.ts.
  * With no backend configured (plain `pnpm dev`), accounts are simply disabled.
  */
-const url = import.meta.env.AMPLIFY_BACKEND_URL as string
+const configuredUrl = import.meta.env.AMPLIFY_BACKEND_URL as string
+// In dev the backend is on this machine's localhost. A phone on the tailnet can't reach that,
+// so it goes through the dev server's proxy instead (vite.config.ts).
+const viaProxy = import.meta.env.DEV && window.location.hostname.endsWith('.ts.net')
+const url = configuredUrl && viaProxy ? window.location.origin : configuredUrl
 const key = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string
 
 export const backendConfigured = Boolean(url && key)
