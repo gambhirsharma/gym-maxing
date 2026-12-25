@@ -9,7 +9,7 @@ const TABS: { id: TabId; label: string; icon: typeof House }[] = [
   { id: 'profile', label: 'Profile', icon: User },
 ]
 
-/** Bottom menu used on every screen so Home, Plan, Workout and Profile stay one tap away. */
+/** Floating iOS-style bottom menu for phones. Desktop keeps the split plan layout instead. */
 export function TabBar({ tab, onTab }: { tab: TabId; onTab: (tab: TabId) => void }) {
   return (
     <nav className="tabbar" aria-label="Main">

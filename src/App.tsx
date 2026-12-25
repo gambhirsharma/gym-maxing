@@ -108,7 +108,8 @@ export default function App() {
   const phone = viewport.w < 800
   const route = useAppRoute()
   const tab = route.tab
-  const showBody = tab === 'home' || (!phone && tab === 'plan')
+  const showBody = phone ? tab === 'home' : tab === 'home' || tab === 'plan'
+  const showPlan = phone ? tab === 'plan' : tab === 'home' || tab === 'plan'
   const split = !phone && (tab === 'home' || tab === 'plan')
   const framing = useMemo(() => {
     if (!phone || tab !== 'home') return { distance: CAM.distance, shift: 0 }
@@ -399,7 +400,7 @@ export default function App() {
       </section>
       )}
 
-      {tab === 'home' && (
+      {phone && tab === 'home' && (
         <div className="home-dock">
           <DateStrip date={date} onDate={setDate} plan={plan} overrides={overrides} />
           <div className="home-day">
@@ -430,7 +431,7 @@ export default function App() {
         </div>
       )}
 
-      {tab === 'plan' && (
+      {showPlan && (
       <div
         className={phone ? 'plan-page' : 'sheet-scroll'}
         ref={scroller}
@@ -628,7 +629,7 @@ export default function App() {
 
       {tab === 'workout' && (
         <WorkoutPage
-          embedded
+          embedded={phone}
           date={date}
           onDate={setDate}
           plan={plan}
@@ -653,7 +654,7 @@ export default function App() {
 
       {tab === 'profile' && (
         <AccountPage
-          embedded
+          embedded={phone}
           session={session}
           store={store}
           section={route.section}
@@ -662,7 +663,7 @@ export default function App() {
         />
       )}
 
-      <TabBar tab={tab} onTab={route.go} />
+      {phone && <TabBar tab={tab} onTab={route.go} />}
     </div>
   )
 }
