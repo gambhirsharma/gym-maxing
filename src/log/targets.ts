@@ -4,9 +4,14 @@ export type Target = { sets: number; reps: number }
 export type Targets = Record<string, Target>
 
 export const DEFAULT_TARGET: Target = { sets: 3, reps: 10 }
+
+/** Cardio is one easy block, not three strength sets. */
+export const EXTRA_TARGETS: Record<string, Target> = {
+  G01: { sets: 1, reps: 20 },
+}
 export const TARGET_MAX: Target = { sets: 10, reps: 100 }
 
-export const targetFor = (targets: Targets, code: string): Target => targets[code] ?? DEFAULT_TARGET
+export const targetFor = (targets: Targets, code: string): Target => targets[code] ?? EXTRA_TARGETS[code] ?? DEFAULT_TARGET
 
 const clamp = (n: unknown, max: number) =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(1, Math.round(n))) : null

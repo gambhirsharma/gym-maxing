@@ -11,9 +11,9 @@ import {
   type RegionId,
 } from './muscles'
 import {
-  DEFAULT_PLAN, dayIdOf, fromISODate, isISODate, resolveDay, todayISO, type DayId, type DayPlan, type Overrides,
+  DEFAULT_PLAN, PULL_TODAY, PULL_TODAY_SEED, dayIdOf, fromISODate, isISODate, pullTodayOverride, resolveDay, todayISO, type DayId, type DayPlan, type Overrides,
 } from './plan'
-import { AddExercise } from './log/AddExercise'
+import { DayExtras } from './log/DayExtras'
 import { DateStrip } from './log/DateStrip'
 import { ExerciseLogger } from './log/ExerciseLogger'
 import type { LoggedSet, NewSet } from './log/load'
@@ -167,10 +167,30 @@ export default function App() {
           setPlan(next)
         }
       }
-      setOverrides(o.overrides)
+      let nextOverrides = o.overrides
+      let seedError: string | null = null
+      // One-time: today is pull. A later "Use weekly plan" stays, because the seed flag is already set.
+      if (!o.error) {
+        let seeded = false
+        try { seeded = localStorage.getItem(PULL_TODAY_SEED) === '1' } catch { /* private mode */ }
+        if (!seeded) {
+          if (!nextOverrides[PULL_TODAY]) {
+            const pull = pullTodayOverride()
+            seedError = await store.saveOverride(pull)
+            if (!seedError) {
+              nextOverrides = { ...nextOverrides, [PULL_TODAY]: pull }
+              try { localStorage.setItem(PULL_TODAY_SEED, '1') } catch { /* ignore */ }
+            }
+          } else {
+            try { localStorage.setItem(PULL_TODAY_SEED, '1') } catch { /* ignore */ }
+          }
+        }
+      }
+      if (!alive) return
+      setOverrides(nextOverrides)
       setTargets(t.targets)
       targetsReady.current = t.error ? null : store
-      const error = p.error ?? o.error ?? t.error
+      const error = p.error ?? o.error ?? t.error ?? seedError
       // The sync banner already says there is no connection.
       setSyncError(error === UNREACHABLE ? null : error)
     })
@@ -615,7 +635,7 @@ export default function App() {
           })}
         </ul>
 
-        <AddExercise exclude={dayPlan.exercises} onAdd={(code) => updateDay({ exercises: [...dayPlan.exercises, code] })} />
+        <DayExtras dayPlan={dayPlan} exclude={dayPlan.exercises} onAdd={(code) => updateDay({ exercises: [...dayPlan.exercises, code] })} />
 
         <button
           className="reset"

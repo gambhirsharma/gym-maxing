@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CaretDown, Check, CheckCircle, Moon, X } from '@phosphor-icons/react'
-import { AddExercise } from '../log/AddExercise'
+import { DayExtras } from '../log/DayExtras'
 import { DateStrip } from '../log/DateStrip'
 import type { LoggedSet } from '../log/load'
 import type { WorkoutStore } from '../log/store'
@@ -159,7 +159,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
           </ul>
         </section>
 
-        <AddExercise label="Add a machine for this day" exclude={dayPlan.exercises} onAdd={onAddExercise} />
+        <DayExtras dayPlan={dayPlan} exclude={dayPlan.exercises} onAdd={onAddExercise} />
       </main>
     </div>
   )

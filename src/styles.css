@@ -199,6 +199,21 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .add:focus { outline: none; border-color: var(--rust); }
 
+.day-extras { display: flex; flex-direction: column; gap: 10px; }
+.day-extras h3 { margin: 0; }
+.day-extras-lead { margin: 0; font-size: 13px; }
+.suggest-list {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
+  background: var(--surface); border-radius: var(--radius-lg); overflow: hidden;
+}
+.suggest-list > li {
+  display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px;
+}
+.suggest-list > li + li { border-top: 1px solid var(--hairline); }
+.suggest-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.suggest-name small { font-size: 12px; }
+.suggest-list .pill { flex: none; color: var(--text); }
+
 /* The exercise picker is a native select dressed as the outlined "add" button */
 .add-wrap { position: relative; color: var(--rust); }
 .add-wrap .icon { position: absolute; top: 50%; translate: 0 -50%; pointer-events: none; }

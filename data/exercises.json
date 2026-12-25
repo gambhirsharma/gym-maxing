@@ -6,7 +6,8 @@
     "C": "Shoulders",
     "D": "Arms (biceps D01-D10, triceps D11-D21)",
     "E": "Legs",
-    "F": "Core"
+    "F": "Core",
+    "G": "Cardio"
   },
   "exercises": [
     {
@@ -972,6 +973,25 @@
       "secondary": [],
       "load_type": "bodyweight",
       "step_kg": 2.5
+    },
+    {
+      "code": "G01",
+      "name_it": "Tapis roulant",
+      "name_en": "Treadmill",
+      "group": "cardio",
+      "equipment": "cardio",
+      "source": "Cardio",
+      "primary": [
+        "quads",
+        "calves"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings"
+      ],
+      "load_type": "bodyweight",
+      "step_kg": 1,
+      "note": "Log minutes as reps if you want a record of the session."
     }
   ]
 }

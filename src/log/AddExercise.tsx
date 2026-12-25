@@ -1,7 +1,7 @@
 import { CaretDown, Plus } from '@phosphor-icons/react'
 import { EXERCISES } from '../muscles'
 
-const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']
+const GROUP_ORDER = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core', 'cardio']
 
 /** The exercise picker: a native select, grouped by muscle, without the ones already planned. */
 export function AddExercise({ label = 'Add exercise', exclude, onAdd }: { label?: string; exclude: string[]; onAdd: (code: string) => void }) {

@@ -24,6 +24,14 @@ export const DEFAULT_PLAN: WeekPlan = {
   sun: { name: 'Rest', exercises: [] },
 }
 
+/** Friday 25 Dec 2026 is a pull day instead of the weekly Upper session. */
+export const PULL_TODAY = '2026-12-25'
+export const PULL_TODAY_SEED = 'gymx.seed.pull-2026-12-25'
+
+export function pullTodayOverride(): PlanOverride {
+  return { date: PULL_TODAY, name: 'Pull', exercises: [...DEFAULT_PLAN.tue.exercises] }
+}
+
 /** Fills any missing day from the starter plan, so older or partial data still has seven days. */
 export function normalizePlan(raw: unknown): WeekPlan {
   const out = structuredClone(DEFAULT_PLAN)
