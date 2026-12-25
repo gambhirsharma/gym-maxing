@@ -14,7 +14,7 @@
 
 /* ---------- Full-screen workout ---------- */
 .workout-page {
-  position: fixed; inset: 0; z-index: 25; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  position: fixed; inset: 0; z-index: 25; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   background: var(--bg); animation: page-in 0.28s var(--spring); scroll-padding-top: calc(130px + var(--safe-top));
 }
 .workout-top {
