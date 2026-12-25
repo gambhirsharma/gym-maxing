@@ -13,7 +13,7 @@ import { SetCounter, type SetActions } from './SetCounter'
 import './workout.css'
 
 /** Full-screen workout: what to train on the date, one card per machine, and progress against the plan. */
-export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, progress, sets, targets, onTarget, store, actions, syncError, onSignIn, onAddExercise, onClose }: {
+export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, progress, sets, targets, onTarget, store, actions, syncError, onSignIn, onAddExercise, onClose, embedded }: {
   date: string
   onDate: (d: string) => void
   plan: WeekPlan
@@ -31,6 +31,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   onSignIn: () => void
   onAddExercise: (code: string) => void
   onClose: () => void
+  embedded?: boolean
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -55,16 +56,18 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   }
 
   return (
-    <div className="workout-page" role="dialog" aria-modal="true" aria-label="Workout">
+    <div className={embedded ? 'workout-page embedded' : 'workout-page'} role={embedded ? undefined : 'dialog'} aria-modal={embedded ? undefined : true} aria-label="Workout">
       <header className="workout-top">
         <div className="workout-title">
           <div>
             <small className="muted">{date === todayISO() ? 'Today’s workout' : 'Workout'}</small>
             <h2>{dayPlan.name || 'Workout'}</h2>
           </div>
+          {!embedded && (
           <button className="round" aria-label="Close workout" onClick={onClose} autoFocus>
             <X size={18} aria-hidden />
           </button>
+          )}
         </div>
         {codes.length > 0 && (
           <>

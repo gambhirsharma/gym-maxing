@@ -51,8 +51,6 @@
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
-/* Nothing should ever pan sideways, like a native app */
-html, body { overflow-x: hidden; }
 body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 button, input, select { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
@@ -78,10 +76,12 @@ button:not(:disabled):active { transform: scale(0.97); }
 .viewer { position: absolute; inset: 0; }
 .viewer canvas { touch-action: none; }
 
-/* The scroller ignores touches so the body behind stays draggable; only the sheet takes them */
+/* Phone: the sheet is its own scroller and sits only over the plan, so iOS can scroll it
+   and the 3D body above still receives drags. */
 .sheet-scroll {
-  position: absolute; inset: var(--safe-top) 0 0; z-index: 3; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch; scrollbar-width: none; pointer-events: none;
+  position: absolute; top: var(--sheet-top); right: 0; bottom: 0; left: 0; z-index: 3;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none; touch-action: pan-y;
 }
 .sheet-scroll::-webkit-scrollbar { display: none; }
 .viewer-fallback {
@@ -92,8 +92,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 .panel {
   /* Cards inside the sheet are tinted glass rather than solid */
   --surface: #ffffff12; --surface-2: #ffffff1f;
-  pointer-events: auto;
-  margin-top: calc(var(--sheet-top) - var(--safe-top)); min-height: calc(100dvh - var(--sheet-top));
+  margin-top: 0; min-height: 100%;
   transition: margin-top 340ms var(--spring);
   background: color-mix(in srgb, var(--panel) 55%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
@@ -409,10 +408,10 @@ button:not(:disabled):active { transform: scale(0.97); }
 /* ---------- Larger screens: body on the left, solid plan column on the right ---------- */
 
 @media (min-width: 800px) {
-  .app { display: grid; grid-template-columns: 1fr 380px; }
+  .app.split { display: grid; grid-template-columns: 1fr 380px; }
   .viewer { position: relative; inset: auto; }
   .sheet-scroll {
-    position: static; pointer-events: auto; scrollbar-width: thin;
+    position: static; min-height: 0; height: 100%; overflow-y: auto; pointer-events: auto; scrollbar-width: thin;
     background: var(--panel); border-left: 1px solid var(--hairline);
   }
   .panel {

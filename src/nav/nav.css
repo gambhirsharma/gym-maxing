@@ -1,0 +1,97 @@
+:root { --tabbar: 0px; }
+
+.tabbar {
+  display: none;
+}
+.tabbar button {
+  min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: none; border: 0; border-radius: 22px; color: var(--muted); cursor: pointer;
+  font-size: 11px; font-weight: 600;
+}
+.tabbar button.active {
+  color: var(--rust);
+  background: color-mix(in srgb, var(--rust) 18%, transparent);
+}
+.tabbar button:not(:disabled):active { transform: none; }
+
+.app { height: 100dvh; }
+
+@media (max-width: 799px) {
+  :root { --tabbar: calc(78px + var(--safe-bottom)); }
+  .app.phone { height: calc(100dvh - var(--tabbar)); }
+  .tabbar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    position: fixed; left: 14px; right: 14px; bottom: calc(10px + var(--safe-bottom)); z-index: 40;
+    padding: 6px;
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--panel) 78%, transparent);
+    border: 1px solid var(--hairline);
+    box-shadow: 0 10px 28px #00000073;
+    -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  }
+}
+
+/* Home on a phone: the body fills the space above the metrics dock */
+.app.phone.tab-home {
+  display: flex; flex-direction: column;
+}
+.app.phone.tab-home .viewer {
+  position: relative; inset: auto; flex: 1; min-height: 0;
+}
+.app.phone.tab-home .view-toggle { bottom: 12px; }
+.app.phone.tab-home .tooltip { bottom: 62px; }
+
+.home-dock {
+  flex: 0 1 auto; display: flex; flex-direction: column; gap: 10px;
+  max-height: min(52dvh, 420px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px calc(12px + var(--safe-right)) 12px calc(12px + var(--safe-left));
+  background: var(--panel); border-top: 1px solid var(--hairline); border-radius: 22px 22px 0 0;
+}
+.app.phone.tab-home .home-dock { max-height: 54%; gap: 8px; padding-top: 8px; }
+.app.phone.tab-home .days button { min-height: 50px; padding: 4px 2px; }
+.app.phone.tab-home .date-strip { gap: 6px; }
+.app.phone.tab-home .home-metrics b { font-size: 20px; }
+.app.phone.tab-home .home-metrics div { padding: 8px 6px; }
+.home-day { display: flex; flex-direction: column; gap: 2px; }
+.home-day b { font-size: 22px; letter-spacing: -0.4px; }
+.home-day span, .home-day small { font-size: 13px; color: var(--muted); }
+.home-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.home-metrics div {
+  background: var(--surface); border-radius: var(--radius); padding: 10px 8px; text-align: center;
+}
+.home-metrics b { display: block; font-size: 22px; letter-spacing: -0.6px; font-variant-numeric: tabular-nums; }
+.home-metrics span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.home-actions { display: flex; gap: 8px; }
+.home-actions .start-workout { flex: 1; }
+.home-actions .pill { min-height: 54px; padding: 0 16px; }
+
+.plan-page {
+  height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; background: var(--bg);
+}
+.plan-page .panel {
+  --surface: var(--surface-solid); --surface-2: #282826;
+  min-height: 100%; background: none; border: 0; border-radius: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) 28px calc(12px + var(--safe-left));
+}
+.plan-page .grabber { display: none; }
+.plan-page .brand {
+  margin: 0 calc(-12px - var(--safe-right)) 0 calc(-12px - var(--safe-left));
+  padding: 8px calc(12px + var(--safe-right)) 8px calc(12px + var(--safe-left));
+}
+
+@media (min-width: 800px) {
+  .app.split {
+    display: grid; grid-template-columns: 1fr 380px;
+  }
+  .app.split .viewer { position: relative; inset: auto; }
+  .app.split .sheet-scroll,
+  .app.split .home-dock {
+    position: static; max-height: none; height: 100%; overflow-y: auto;
+    background: var(--panel); border-left: 1px solid var(--hairline); border-radius: 0; border-top: 0;
+  }
+  .app.split .home-dock { max-height: none; padding: 20px 16px 24px; }
+  .plan-page { height: 100%; }
+}
