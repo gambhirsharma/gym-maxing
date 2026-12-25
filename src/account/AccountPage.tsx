@@ -33,9 +33,11 @@ type Props = {
   section: SectionId
   onSection: (s: SectionId) => void
   onClose: () => void
+  /** Tab layout: the page sits above the bottom menu instead of covering the plan. */
+  embedded?: boolean
 }
 
-export function AccountPage({ session, store, section, onSection, onClose }: Props) {
+export function AccountPage({ session, store, section, onSection, onClose, embedded }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -43,11 +45,13 @@ export function AccountPage({ session, store, section, onSection, onClose }: Pro
   }, [onClose])
 
   return (
-    <div className="account-page" role="dialog" aria-modal="true" aria-label="Account">
+    <div className={embedded ? 'account-page embedded' : 'account-page'} role={embedded ? undefined : 'dialog'} aria-modal={embedded ? undefined : true} aria-label="Account">
       <header className="account-topbar">
+        {embedded ? <span className="topbar-spacer" /> : (
         <button className="back-btn" onClick={onClose} aria-label="Back to plan">
           <ArrowLeft className="icon" size={18} aria-hidden /> Plan
         </button>
+        )}
         <div className="account-title">
           <BrandMark size={22} />
           <span>Account</span>

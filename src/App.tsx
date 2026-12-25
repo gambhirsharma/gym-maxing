@@ -1,8 +1,8 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type CSSProperties } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { ArrowArcRight, ArrowCounterClockwise, Barbell, CaretUp, CloudSlash, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
+import { ArrowArcRight, ArrowCounterClockwise, Barbell, CalendarBlank, CaretUp, CloudSlash, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
 import { Body, type HoverInfo } from './Body'
 import {
   EXERCISE_BY_CODE,
@@ -28,6 +28,7 @@ import { planProgress } from './workout/progress'
 import { WorkoutPage } from './workout/WorkoutPage'
 import { BrandMark } from './BrandMark'
 import { ViewerBoundary } from './ViewerBoundary'
+import { TabBar, type TabId } from './nav/TabBar'
 
 /** True when the main input can hover (mouse/trackpad); false on phones and tablets. */
 function useFinePointer() {
@@ -54,9 +55,6 @@ const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'nu
 /** Eye-level camera aimed at the middle of the body, so it sits in the centre of the viewer. */
 const CAM = { y: 0.98, targetY: 0.93, distance: 3.35 }
 
-/** Phone layout: the plan sheet starts this far down the screen, or shows only this much when tucked away. */
-const SHEET_TOP = 0.56
-const SHEET_PEEK = 150
 
 function useViewport() {
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
@@ -104,27 +102,22 @@ export default function App() {
   const [focus, setFocus] = useState<string | null>(null)
   const [hover, setHover] = useState<HoverInfo>(null)
   const [side, setSide] = useState<'front' | 'back'>('front')
-  const [peek, setPeek] = useState(false)
   const [stuck, setStuck] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const viewport = useViewport()
   const phone = viewport.w < 800
-  const sheetTop = phone ? (peek ? viewport.h - SHEET_PEEK : Math.round(viewport.h * SHEET_TOP)) : null
+  const route = useAppRoute()
+  const tab = route.tab
+  const showBody = tab === 'home' || (!phone && tab === 'plan')
+  const split = !phone && (tab === 'home' || tab === 'plan')
   const framing = useMemo(() => {
-    if (sheetTop == null) return { distance: CAM.distance, shift: 0 }
-    const top = 44 // below the legend
-    const bottom = sheetTop - 58 // above the Front / Back toggle
-    return {
-      distance: Math.min(7.5, Math.max(2.9, (2.5 * viewport.h) / Math.max(bottom - top, 1))),
-      shift: Math.round(viewport.h / 2 - (top + bottom) / 2),
-    }
-  }, [sheetTop, viewport.h])
+    if (!phone || tab !== 'home') return { distance: CAM.distance, shift: 0 }
+    return { distance: 3.55, shift: 0 }
+  }, [phone, tab])
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const finePointer = useFinePointer()
   const session = useSession()
-  const account = useAccountRoute()
-  const workout = useWorkoutRoute()
-  const covered = Boolean(account.section) || workout.isOpen
+  const covered = tab === 'workout' || tab === 'profile'
 
   // Signed in: the plan and log live in the backend. Signed out (or no backend): in this browser.
   const userId = session.status === 'signed-in' ? session.user?.id : undefined
@@ -136,7 +129,7 @@ export default function App() {
   const { epoch } = useSync(store)
   const signIn = async () => {
     await refreshSession()
-    account.open()
+    route.openProfile()
   }
   // Changes made while signed in that a sign-out left on this device.
   const leftBehind = session.status === 'signed-out' ? waitingChanges() : 0
@@ -327,7 +320,8 @@ export default function App() {
   const exName = (c: string) => `${c} ${EXERCISE_BY_CODE.get(c)?.name_en ?? ''}`
 
   return (
-    <div className="app" style={sheetTop == null ? undefined : ({ '--sheet-top': `${sheetTop}px` } as CSSProperties)}>
+    <div className={['app', phone ? 'phone' : 'desktop', `tab-${tab}`, split ? 'split' : ''].join(' ')}>
+      {showBody && (
       <section className="viewer">
         <ViewerBoundary>
         <Canvas shadows dpr={[1, 2]} frameloop={covered ? "never" : "demand"} camera={{ position: [0, CAM.y, CAM.distance], fov: 38 }} onPointerMissed={() => setHover(null)}>
@@ -403,22 +397,46 @@ export default function App() {
           </div>
         )}
       </section>
+      )}
 
+      {tab === 'home' && (
+        <div className="home-dock">
+          <DateStrip date={date} onDate={setDate} plan={plan} overrides={overrides} />
+          <div className="home-day">
+            <b>{dayPlan.name || 'Rest day'}</b>
+            <span>{DAY_FULL[day]} {heroDate.format(fromISODate(date))}{isToday ? ' · Today' : ''}</span>
+            <small>{dayPlan.exercises.length} {dayPlan.exercises.length === 1 ? 'exercise' : 'exercises'} · {dayActivation.size} muscle {dayActivation.size === 1 ? 'group' : 'groups'}{daySets.length > 0 ? ` · ${daySets.length} ${daySets.length === 1 ? 'set' : 'sets'} logged` : ''}</small>
+          </div>
+          <div className="home-metrics">
+            <div><b>{progress.doneSets}</b><span>sets done</span></div>
+            <div><b>{progress.percent}%</b><span>of plan</span></div>
+            <div><b>{dayPlan.exercises.length}</b><span>machines</span></div>
+          </div>
+          <div className="home-actions">
+            <button className="start-workout" onClick={() => route.go('workout')}>
+              <Barbell className="icon" size={20} aria-hidden />
+              {progress.doneSets === 0 ? 'Start workout' : progress.percent === 100 ? 'Workout complete' : 'Continue workout'}
+            </button>
+            <button className="pill" onClick={() => route.go('plan')}>
+              <CalendarBlank className="icon" size={16} aria-hidden /> Plan
+            </button>
+          </div>
+          {(primary.length > 0 || secondary.length > 0) && (
+            <div className="chips">
+              {primary.map((r) => <MuscleChip key={r} region={r} level={2} />)}
+              {secondary.map((r) => <MuscleChip key={`s-${r}`} region={r} level={1} />)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'plan' && (
       <div
-        className="sheet-scroll"
+        className={phone ? 'plan-page' : 'sheet-scroll'}
         ref={scroller}
-        onScroll={(e) => setStuck(e.currentTarget.scrollTop > (sheetTop ?? 0) - 4)}
+        onScroll={(e) => setStuck(e.currentTarget.scrollTop > 4)}
       >
       <aside className="panel">
-        <button
-          className="grabber"
-          aria-label={peek ? 'Show the plan' : 'Show the whole body'}
-          aria-expanded={!peek}
-          onClick={() => {
-            scroller.current?.scrollTo({ top: 0 })
-            setPeek((p) => !p)
-          }}
-        />
         <header className={stuck ? 'brand stuck' : 'brand'}>
           <BrandMark className="brand-mark" />
           <h1>
@@ -427,7 +445,7 @@ export default function App() {
           {session.status !== 'disabled' && (
             <button
               className={`account-btn ${session.status === 'signed-in' ? 'signed-in' : ''}`}
-              onClick={() => account.open()}
+              onClick={() => route.openProfile()}
               aria-label={session.status === 'signed-in' ? 'Open your account' : 'Sign in'}
               title={session.status === 'signed-in' ? 'Account & settings' : 'Sign in'}
             >
@@ -451,7 +469,7 @@ export default function App() {
           <p className="sync-banner" role="status">
             <CloudSlash className="icon" size={18} aria-hidden />
             <span>{leftBehind} {leftBehind === 1 ? 'change' : 'changes'} from your account saved on this device. Sign in to upload.</span>
-            <button className="pill" onClick={() => account.open()}>Sign in</button>
+            <button className="pill" onClick={() => route.openProfile()}>Sign in</button>
           </p>
         )}
         {syncError && (
@@ -463,7 +481,7 @@ export default function App() {
           </p>
         )}
 
-        <button className="start-workout" onClick={workout.open}>
+        <button className="start-workout" onClick={() => route.go('workout')}>
           <Barbell className="icon" size={20} aria-hidden />
           {progress.doneSets === 0 ? 'Start workout' : progress.percent === 100 ? 'Workout complete' : 'Continue workout'}
           {progress.doneSets > 0 && <small>{progress.doneSets}/{progress.totalSets} sets · {progress.percent}%</small>}
@@ -606,9 +624,11 @@ export default function App() {
         </button>
       </aside>
       </div>
+      )}
 
-      {workout.isOpen && (
+      {tab === 'workout' && (
         <WorkoutPage
+          embedded
           date={date}
           onDate={setDate}
           plan={plan}
@@ -627,27 +647,51 @@ export default function App() {
             name: dayPlan.exercises.length || dayPlan.overridden ? dayPlan.name : 'Extra session',
             exercises: [...dayPlan.exercises, code],
           })}
-          onClose={workout.close}
+          onClose={() => route.go('home')}
         />
       )}
 
-      {account.section && (
-        <AccountPage session={session} store={store} section={account.section} onSection={account.open} onClose={account.close} />
+      {tab === 'profile' && (
+        <AccountPage
+          embedded
+          session={session}
+          store={store}
+          section={route.section}
+          onSection={route.openProfile}
+          onClose={() => route.go('home')}
+        />
       )}
+
+      <TabBar tab={tab} onTab={route.go} />
     </div>
   )
 }
 
-/** `#/workout` opens the workout screen, so back closes it and a reload stays in it. */
-function useWorkoutRoute() {
-  const read = () => window.location.hash === '#/workout'
-  const [isOpen, setOpen] = useState(read)
-  const pushed = useRef(false)
+type Route = { tab: TabId; section: SectionId }
+
+function readRoute(): Route {
+  const hash = window.location.hash
+  if (hash === '#/workout') return { tab: 'workout', section: 'profile' }
+  if (hash === '#/plan') return { tab: 'plan', section: 'profile' }
+  const account = hash.match(/^#\/account(?:\/([\w-]+))?/)
+  if (account) {
+    return { tab: 'profile', section: account[1] && isSection(account[1]) ? account[1] : 'profile' }
+  }
+  return { tab: 'home', section: 'profile' }
+}
+
+function hashFor(tab: TabId, section: SectionId = 'profile') {
+  if (tab === 'workout') return '#/workout'
+  if (tab === 'plan') return '#/plan'
+  if (tab === 'profile') return `#/account/${section}`
+  return window.location.pathname + window.location.search
+}
+
+/** Hash routes keep reloads on the same tab: Home, Plan, Workout, Profile. */
+function useAppRoute() {
+  const [route, setRoute] = useState(readRoute)
   useEffect(() => {
-    const sync = () => {
-      if (!read()) pushed.current = false
-      setOpen(read())
-    }
+    const sync = () => setRoute(readRoute())
     window.addEventListener('hashchange', sync)
     window.addEventListener('popstate', sync)
     return () => {
@@ -655,61 +699,15 @@ function useWorkoutRoute() {
       window.removeEventListener('popstate', sync)
     }
   }, [])
-  const open = useCallback(() => {
-    history.pushState(null, '', '#/workout')
-    pushed.current = true
-    setOpen(true)
+  const go = useCallback((tab: TabId) => {
+    history.replaceState(null, '', hashFor(tab))
+    setRoute(readRoute())
   }, [])
-  const close = useCallback(() => {
-    if (pushed.current) return history.back() // popstate closes it
-    history.replaceState(null, '', window.location.pathname + window.location.search)
-    setOpen(false)
+  const openProfile = useCallback((section: SectionId = 'profile') => {
+    history.replaceState(null, '', hashFor('profile', section))
+    setRoute({ tab: 'profile', section })
   }, [])
-  return { isOpen, open, close }
-}
-
-/** `#/account/<section>` opens the account page, so the browser back button closes it. */
-function useAccountRoute() {
-  const read = (): SectionId | null => {
-    const m = window.location.hash.match(/^#\/account(?:\/([\w-]+))?/)
-    if (!m) return null
-    return m[1] && isSection(m[1]) ? m[1] : 'profile'
-  }
-  const [section, setSection] = useState(read)
-  // True when opening the page added a history entry we can go back over.
-  const pushed = useRef(false)
-  useEffect(() => {
-    const onHash = () => {
-      const s = read()
-      if (!s) pushed.current = false
-      setSection(s)
-    }
-    window.addEventListener('hashchange', onHash)
-    window.addEventListener('popstate', onHash)
-    return () => {
-      window.removeEventListener('hashchange', onHash)
-      window.removeEventListener('popstate', onHash)
-    }
-  }, [])
-  return {
-    section,
-    open: (s: SectionId = 'profile') => {
-      if (section) history.replaceState(null, '', `#/account/${s}`)
-      else {
-        history.pushState(null, '', `#/account/${s}`)
-        pushed.current = true
-      }
-      setSection(s)
-    },
-    close: () => {
-      if (pushed.current) {
-        history.back() // popstate clears `section`
-      } else {
-        history.replaceState(null, '', window.location.pathname + window.location.search)
-        setSection(null)
-      }
-    },
-  }
+  return { ...route, go, openProfile }
 }
 
 function MuscleChip({ region, level }: { region: RegionId; level: 1 | 2 }) {
