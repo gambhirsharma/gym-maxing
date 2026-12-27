@@ -275,7 +275,7 @@ The app theme is defined as CSS variables in `src/styles.css`: charcoal surfaces
 
 On phones the 3D body fills the screen and the plan is a frosted sheet over its lower half; the handle at the top of the sheet tucks it away to show the whole body. Icons are [Phosphor](https://phosphoricons.com) in the Bold weight, whose thick rounded strokes match the logo; the selected account section uses the Fill weight.
 
-The static brand files (favicon, PWA icons, social images) and the landing page in `docs/` still use the earlier red and amber palette. The source files are in `public/logo.svg` and `public/brand/*.svg`. The PNG icons are rendered from them, for example `rsvg-convert -w 512 -h 512 public/logo.svg -o public/brand/icon-512.png`.
+The static brand files (favicon, PWA icons, social images) use the same Hex Rank-Up mark and Rust & Forged Iron colors as the home-screen icon. The source files are in `public/logo.svg` and `public/brand/*.svg`. The PNG icons are rendered from them, for example `rsvg-convert -w 512 -h 512 public/logo.svg -o public/brand/icon-512.png`. The first launch, and the first sign-in, play a short rank-up animation of this mark.
 
 ## Credits and licenses
 

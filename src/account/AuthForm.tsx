@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { CheckCircle, Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react'
-import { BrandMark } from '../BrandMark'
+import { AppIcon } from '../BrandMark'
 import { backend, friendlyError } from './backend'
 import { refreshSession } from './useSession'
 
@@ -41,7 +41,10 @@ export function AuthForm() {
 
   return (
     <form className="auth-card" onSubmit={submit}>
-      <BrandMark className="auth-logo" size={40} />
+      <div className="auth-brand">
+        <AppIcon className="auth-logo" size={72} />
+        <p className="auth-word">Gym<span>Maxing</span></p>
+      </div>
       <h2>{mode === 'sign-in' ? 'Welcome back' : 'Create your account'}</h2>
       <p className="muted">
         {mode === 'sign-in'

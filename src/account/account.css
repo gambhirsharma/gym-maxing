@@ -193,7 +193,11 @@
 }
 .auth-card h2 { margin: 0; font-size: 22px; letter-spacing: -0.3px; }
 .auth-card p { margin: -8px 0 0; font-size: 14px; }
-.auth-logo { flex: none; }
+.auth-brand { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.auth-logo { flex: none; border-radius: 18px; box-shadow: 0 0 0 1px var(--line); }
+.auth-word { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+.auth-word span { color: var(--rust); }
+.auth-card .auth-word { margin: 0; }
 .segmented {
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--pill);

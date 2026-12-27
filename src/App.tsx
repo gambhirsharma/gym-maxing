@@ -30,6 +30,8 @@ import { WorkoutPage } from './workout/WorkoutPage'
 import { BrandMark } from './BrandMark'
 import { ViewerBoundary } from './ViewerBoundary'
 import { TabBar, type TabId } from './nav/TabBar'
+import { StartSplash } from './StartSplash'
+import { markIntroSeen, nextStartIntro, type IntroKind, type IntroSessionStatus } from './intro'
 
 /** True when the main input can hover (mouse/trackpad); false on phones and tablets. */
 function useFinePointer() {
@@ -121,6 +123,13 @@ export default function App() {
   const finePointer = useFinePointer()
   const session = useSession()
   const covered = tab === 'workout' || tab === 'profile'
+  const [intro, setIntro] = useState<IntroKind | null>(null)
+  const introPrev = useRef<IntroSessionStatus | null>(null)
+  useEffect(() => {
+    const next = nextStartIntro(session.status, introPrev.current)
+    if (session.status !== 'loading') introPrev.current = session.status
+    if (next) setIntro(next)
+  }, [session.status])
 
   // Signed in: the plan and log live in the backend. Signed out (or no backend): in this browser.
   const userId = session.status === 'signed-in' ? session.user?.id : undefined
@@ -394,6 +403,15 @@ export default function App() {
 
   return (
     <div className={['app', phone ? 'phone' : 'desktop', `tab-${tab}`, split ? 'split' : ''].join(' ')}>
+      {intro && (
+        <StartSplash
+          onDone={() => {
+            markIntroSeen(intro)
+            if (intro === 'launch' && session.status === 'signed-in') markIntroSeen('login')
+            setIntro(null)
+          }}
+        />
+      )}
       {showBody && (
       <section className="viewer">
         <ViewerBoundary>
