@@ -63,7 +63,17 @@ export function setsToCsv(sets: LoggedSet[]): string {
 }
 
 export function download(filename: string, body: string, type: string) {
-  const url = URL.createObjectURL(new Blob([body], { type }))
+  const file = new File([body], filename, { type })
+  const share = navigator.share?.bind(navigator)
+  if (share && navigator.canShare?.({ files: [file] })) {
+    void share({ files: [file], title: filename }).catch(() => saveFile(filename, file))
+    return
+  }
+  saveFile(filename, file)
+}
+
+function saveFile(filename: string, file: File) {
+  const url = URL.createObjectURL(file)
   const a = document.createElement('a')
   a.href = url
   a.download = filename

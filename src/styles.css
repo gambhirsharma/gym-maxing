@@ -52,6 +52,7 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
 body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+html.native, html.native body { background: var(--bg); }
 button, input, select { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
 .icon { flex: none; }
