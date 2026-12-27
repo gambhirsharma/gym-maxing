@@ -3,6 +3,7 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { EXERCISE_BY_CODE } from '../src/muscles'
 import { normalizePlan, type Overrides, type PlanOverride, type WeekPlan } from '../src/plan'
+import { sortBodyWeights, toBodyWeight, type BodyWeight } from '../src/log/bodyWeight'
 import type { LoggedSet } from '../src/log/load'
 import { normalizeTargets, type Targets } from '../src/log/targets'
 
@@ -153,5 +154,18 @@ export class UserData {
     const { data, error } = await this.db().from('workout_sets').delete().eq('user_id', this.userId).in('id', ids).select('id')
     fail('delete sets', error)
     return (data ?? []).length
+  }
+
+  async bodyWeights(): Promise<BodyWeight[]> {
+    const { data, error } = await this.db()
+      .from('body_weights')
+      .select('measured_on, weight_kg')
+      .eq('user_id', this.userId)
+      .order('measured_on', { ascending: false })
+    fail('read body weights', error)
+    return sortBodyWeights(((data ?? []) as Record<string, unknown>[]).flatMap((r) => {
+      const row = toBodyWeight(r)
+      return row ? [row] : []
+    }))
   }
 }

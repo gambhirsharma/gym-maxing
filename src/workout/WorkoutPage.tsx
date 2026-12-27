@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { CaretDown, Check, CheckCircle, Moon, X } from '@phosphor-icons/react'
+import { CaretDown, Check, CheckCircle, Flag, Moon, X } from '@phosphor-icons/react'
+import { loadProfile, type Units } from '../account/profile'
 import { DayExtras } from '../log/DayExtras'
 import { DateStrip } from '../log/DateStrip'
+import { latestBodyWeight, normalizeBodyWeight } from '../log/bodyWeight'
 import type { LoggedSet } from '../log/load'
-import type { WorkoutStore } from '../log/store'
+import { localLatestWeight, type WorkoutStore } from '../log/store'
 import { SyncBanner } from '../log/SyncBanner'
 import { EXERCISE_BY_CODE, REGION_LABEL, type RegionId } from '../muscles'
 import { todayISO, type DayPlan, type Overrides, type WeekPlan } from '../plan'
 import { targetFor, type Target, type Targets } from '../log/targets'
 import type { Progress } from './progress'
+import { BodyWeightStep, ConfirmEnd, ConfirmRemove } from './SessionSheets'
 import { SetCounter, type SetActions } from './SetCounter'
 import './workout.css'
 
+type Undo = { label: string; run: () => Promise<string | null> }
+
 /** Full-screen workout: what to train on the date, one card per machine, and progress against the plan. */
-export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, progress, sets, targets, onTarget, store, actions, syncError, onSignIn, onAddExercise, onClose, embedded }: {
+export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, progress, sets, targets, onTarget, store, actions, syncError, onSignIn, onAddExercise, onRemoveExercise, onEndSession, sessionEnded, userId, onClose, embedded }: {
   date: string
   onDate: (d: string) => void
   plan: WeekPlan
@@ -30,29 +35,101 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   syncError: string | null
   onSignIn: () => void
   onAddExercise: (code: string) => void
+  /** Drops the machine from this date only. `deleteSets` also removes sets already logged for it. */
+  onRemoveExercise: (code: string, deleteSets: boolean) => Promise<{ undo: () => Promise<string | null>; error: string | null }>
+  /** Marks this date's session done, optionally saving body weight, then leaves the page. */
+  onEndSession: (weightKg: number | null) => Promise<string | null>
+  sessionEnded: boolean
+  userId?: string
   onClose: () => void
   embedded?: boolean
 }) {
   const [open, setOpen] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<'incomplete' | 'weight' | null>(null)
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [undo, setUndo] = useState<Undo | null>(null)
+  const [units, setUnits] = useState<Units>('metric')
+  const [lastKg, setLastKg] = useState<number | null>(null)
+  const [ending, setEnding] = useState(false)
+  const [endError, setEndError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const list = useRef<HTMLUListElement>(null)
-  useEffect(() => setOpen(null), [date])
+  useEffect(() => {
+    setOpen(null)
+    setSheet(null)
+    setRemoving(null)
+    setUndo(null)
+    setEndError(null)
+    setActionError(null)
+  }, [date])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !sheet && !removing && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, sheet, removing])
 
   useEffect(() => {
     if (open) list.current?.querySelector(`[data-code="${open}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }, [open])
 
+  useEffect(() => {
+    if (!undo) return
+    const t = setTimeout(() => setUndo(null), 8000)
+    return () => clearTimeout(t)
+  }, [undo])
+
   const codes = dayPlan.exercises.filter((c) => EXERCISE_BY_CODE.has(c))
   const finished = codes.length > 0 && progress.percent === 100
+  const missing = codes.filter((c) => (progress.counts.get(c) ?? 0) === 0).map((c) => EXERCISE_BY_CODE.get(c)!.name_en)
   /** The next unfinished machine after this one, wrapping round to any skipped earlier. */
   const nextAfter = (code: string) => {
     const i = codes.indexOf(code)
     return [...codes.slice(i + 1), ...codes.slice(0, i)].find((c) => (progress.counts.get(c) ?? 0) < targetFor(targets, c).sets) ?? null
+  }
+
+  const startEnd = async () => {
+    setEndError(null)
+    if (store) {
+      const [{ rows }, profile] = await Promise.all([
+        store.loadBodyWeights(),
+        userId ? loadProfile(userId) : Promise.resolve({ profile: null, error: null }),
+      ])
+      const latest = latestBodyWeight(rows)?.weight_kg ?? profile.profile?.weight_kg ?? (store.kind === 'local' ? await localLatestWeight() : null)
+      setLastKg(normalizeBodyWeight(latest))
+      setUnits(profile.profile?.units ?? 'metric')
+    } else {
+      setLastKg(null)
+    }
+    setSheet(missing.length > 0 && !sessionEnded ? 'incomplete' : 'weight')
+  }
+
+  const finish = async (weightKg: number | null) => {
+    setEnding(true)
+    setEndError(null)
+    const error = await onEndSession(weightKg)
+    setEnding(false)
+    if (error) setEndError(error)
+    else setSheet(null)
+  }
+
+  const remove = async (code: string, deleteSets: boolean) => {
+    const ex = EXERCISE_BY_CODE.get(code)
+    setRemoving(null)
+    setActionError(null)
+    const { undo: run, error } = await onRemoveExercise(code, deleteSets)
+    if (error) {
+      setActionError(error)
+      return
+    }
+    if (open === code) setOpen(null)
+    setUndo({ label: `${ex?.name_en ?? 'Machine'} removed from today`, run })
+  }
+
+  const askRemove = (code: string) => {
+    const logged = sets.filter((s) => s.exercise_code === code).length
+    if (logged > 0) setRemoving(code)
+    else void remove(code, false)
   }
 
   return (
@@ -94,6 +171,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
         <DateStrip date={date} onDate={onDate} plan={plan} overrides={overrides} />
         <SyncBanner store={store} onSignIn={onSignIn} />
         {syncError && <p className="form-msg error" role="alert">{syncError}</p>}
+        {actionError && <p className="form-msg error" role="alert">{actionError}</p>}
 
         {muscles.length > 0 && (
           <section>
@@ -104,10 +182,14 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
           </section>
         )}
 
-        {finished && (
+        {(finished || sessionEnded) && (
           <p className="workout-done" role="status">
             <CheckCircle className="icon" size={24} weight="fill" aria-hidden />
-            <span><b>Workout complete.</b> Every machine in the plan is done.</span>
+            <span>
+              {sessionEnded
+                ? <><b>Session ended.</b> {finished ? 'Every machine in the plan is done.' : 'You can still log sets for this date.'}</>
+                : <><b>Workout complete.</b> Every machine in the plan is done.</>}
+            </span>
           </p>
         )}
 
@@ -128,18 +210,28 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
               const next = nextAfter(code)
               return (
                 <li key={code} data-code={code} className={[isOpen ? 'open' : '', done ? 'done' : ''].join(' ')}>
-                  <button className="machine" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : code)}>
-                    <span className="code">{done ? <Check size={14} aria-label="Done" /> : ex.code}</span>
-                    <span className="machine-name">
-                      <b>{ex.name_en}</b>
-                      <small className="muted">{ex.name_it !== ex.name_en ? `${ex.name_it} · ` : ''}{ex.primary.join(', ')}</small>
-                      <span className="set-dots" aria-label={`${count} of ${target.sets} sets done`} role="img">
-                        {Array.from({ length: target.sets }, (_, i) => <i key={i} className={i < count ? 'on' : ''} />)}
-                        <small aria-hidden>{target.sets} × {target.reps}</small>
+                  <div className="machine-row">
+                    <button className="machine" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : code)}>
+                      <span className="code">{done ? <Check size={14} aria-label="Done" /> : ex.code}</span>
+                      <span className="machine-name">
+                        <b>{ex.name_en}</b>
+                        <small className="muted">{ex.name_it !== ex.name_en ? `${ex.name_it} · ` : ''}{ex.primary.join(', ')}</small>
+                        <span className="set-dots" aria-label={`${count} of ${target.sets} sets done`} role="img">
+                          {Array.from({ length: target.sets }, (_, i) => <i key={i} className={i < count ? 'on' : ''} />)}
+                          <small aria-hidden>{target.sets} × {target.reps}</small>
+                        </span>
                       </span>
-                    </span>
-                    <CaretDown className="icon machine-caret" size={18} aria-hidden />
-                  </button>
+                      <CaretDown className="icon machine-caret" size={18} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      className="remove"
+                      aria-label={`Remove ${ex.name_en} from this date’s workout`}
+                      onClick={() => askRemove(code)}
+                    >
+                      <X className="icon" size={18} aria-hidden />
+                    </button>
+                  </div>
                   {isOpen && store && (
                     <SetCounter
                       key={`${store.kind}:${date}`}
@@ -160,7 +252,56 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
         </section>
 
         <DayExtras dayPlan={dayPlan} exclude={dayPlan.exercises} onAdd={onAddExercise} />
+
+        <button type="button" className="end-workout" onClick={() => void startEnd()} disabled={!store}>
+          <Flag className="icon" size={18} aria-hidden />
+          {sessionEnded ? 'Update and finish' : 'End workout'}
+        </button>
       </main>
+
+      {undo && (
+        <div className="undo-bar" role="status">
+          <span>{undo.label}</span>
+          <button
+            type="button"
+            className="pill"
+            onClick={() => {
+              const run = undo.run
+              setUndo(null)
+              void run().then((err) => err && setActionError(err))
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
+
+      {sheet === 'incomplete' && (
+        <ConfirmEnd
+          missing={missing}
+          onCancel={() => setSheet(null)}
+          onConfirm={() => setSheet('weight')}
+        />
+      )}
+      {sheet === 'weight' && (
+        <BodyWeightStep
+          units={units}
+          initialKg={lastKg}
+          busy={ending}
+          error={endError}
+          onSkip={() => void finish(null)}
+          onSave={(kg) => void finish(kg)}
+        />
+      )}
+      {removing && (
+        <ConfirmRemove
+          name={EXERCISE_BY_CODE.get(removing)?.name_en ?? 'this machine'}
+          sets={sets.filter((s) => s.exercise_code === removing).length}
+          onCancel={() => setRemoving(null)}
+          onKeep={() => void remove(removing, false)}
+          onDelete={() => void remove(removing, true)}
+        />
+      )}
     </div>
   )
 }

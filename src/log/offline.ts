@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { SESSION_ENDED, UNREACHABLE } from '../account/backend'
 import type { Overrides, PlanOverride, WeekPlan } from '../plan'
+import { sortBodyWeights, upsertBodyWeight, type BodyWeight } from './bodyWeight'
 import type { LoggedSet } from './load'
 import { SET_GONE, newSet, type CloudStore, type WorkoutStore } from './store'
 import type { Targets } from './targets'
@@ -16,11 +17,20 @@ type Change =
   | { op: 'plan'; plan: WeekPlan }
   | { op: 'targets'; targets: Targets }
   | { op: 'override'; date: string; value: PlanOverride | null }
+  | { op: 'session'; date: string }
+  | { op: 'bodyWeight'; row: BodyWeight }
 /** One pending change per thing changed; `rev` tells a newer change from the one being uploaded. */
 type Entry = Change & { key: string; rev: string }
 
 /** What the server last said. A missing field means it has never been read on this device. */
-type Cache = { plan?: WeekPlan | null; targets?: Targets; overrides?: Overrides; sets: LoggedSet[] }
+type Cache = {
+  plan?: WeekPlan | null
+  targets?: Targets
+  overrides?: Overrides
+  sets: LoggedSet[]
+  ended?: string[]
+  bodyWeights?: BodyWeight[]
+}
 
 export type SyncState = {
   /** Changes on this device that the server doesn't have yet. */
@@ -156,6 +166,8 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
       case 'plan': return cloud.savePlan(e.plan)
       case 'targets': return cloud.saveTargets(e.targets)
       case 'override': return e.value ? cloud.saveOverride(e.value) : cloud.deleteOverride(e.date)
+      case 'session': return cloud.endSession(e.date)
+      case 'bodyWeight': return cloud.saveBodyWeight(e.row)
     }
   }
 
@@ -179,6 +191,12 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
         c.overrides = { ...c.overrides }
         if (e.value) c.overrides[e.date] = e.value
         else delete c.overrides[e.date]
+        break
+      case 'session':
+        c.ended = [...new Set([...(c.ended ?? []), e.date])]
+        break
+      case 'bodyWeight':
+        c.bodyWeights = upsertBodyWeight(c.bodyWeights ?? [], e.row)
     }
   }
 
@@ -353,6 +371,16 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
       outbox().forEach((e) => apply(all, e))
       return { sets: all.sets, error: null }
     },
+    async loadEndedDates() {
+      const error = await load(() => cloud.loadEndedDates(), (r) => { cache.ended = r.dates })
+      return { dates: view().ended ?? [], error: other(error) }
+    },
+    endSession: async (date) => enqueue(`session:${date}`, { op: 'session', date }),
+    async loadBodyWeights() {
+      const error = await load(() => cloud.loadBodyWeights(), (r) => { cache.bodyWeights = r.rows })
+      return { rows: sortBodyWeights(view().bodyWeights ?? []), error: other(error) }
+    },
+    saveBodyWeight: async (row) => enqueue(`bodyWeight:${row.measured_on}`, { op: 'bodyWeight', row }),
   }
 }
 

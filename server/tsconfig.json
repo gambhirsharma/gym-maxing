@@ -5,5 +5,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": [".", "../src/plan.ts", "../src/muscles.ts", "../src/log/load.ts", "../data"]
+  "include": [".", "../src/plan.ts", "../src/muscles.ts", "../src/log/load.ts", "../src/log/bodyWeight.ts", "../data"]
 }

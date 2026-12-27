@@ -8,9 +8,11 @@ import {
   loadProfile, saveProfile, toDisplayHeight, toDisplayWeight, type Profile, type Units,
 } from './profile'
 import { refreshSession, type SessionState, type SessionUser } from './useSession'
+import { latestBodyWeight, normalizeBodyWeight, type BodyWeight } from '../log/bodyWeight'
 import { collectExport, download, exportFilename, setsToCsv } from '../log/export'
 import { waitingChanges } from '../log/offline'
 import type { WorkoutStore } from '../log/store'
+import { todayISO } from '../plan'
 import { createToken, listTokens, mcpEndpoint, revokeToken, type McpToken } from './mcpTokens'
 import './account.css'
 
@@ -134,6 +136,10 @@ function SignedIn({ user, store, section, onSection }: {
       await backend().auth.updateUser({ name: draft.display_name })
       await refreshSession()
     }
+    if (!error && store && draft.weight_kg !== saved?.weight_kg) {
+      const kg = normalizeBodyWeight(draft.weight_kg)
+      if (kg != null) await store.saveBodyWeight({ measured_on: todayISO(), weight_kg: kg })
+    }
     setSaving(false)
     if (error) setSaveMsg({ ok: false, text: error })
     else {
@@ -194,7 +200,7 @@ function SignedIn({ user, store, section, onSection }: {
         ) : (
           <form onSubmit={save} className="section-form">
             {section === 'profile' && <ProfileSection user={user} draft={draft} set={set} name={name} />}
-            {section === 'body' && <BodySection draft={draft} set={set} />}
+            {section === 'body' && <BodySection draft={draft} set={set} store={store} />}
             {section === 'training' && <TrainingSection draft={draft} set={set} />}
             {section === 'preferences' && <PreferencesSection draft={draft} set={set} />}
 
@@ -260,12 +266,23 @@ function ProfileSection({ user, draft, set, name }: SectionProps & { user: Sessi
   )
 }
 
-function BodySection({ draft, set }: SectionProps) {
+function BodySection({ draft, set, store }: SectionProps & { store: WorkoutStore | null }) {
   const u = draft.units
   const b = bmi(draft.height_cm, draft.weight_kg)
   const thisYear = new Date().getFullYear()
   const age = draft.birth_year ? thisYear - draft.birth_year : null
   const hIn = u === 'imperial' ? toDisplayHeight(draft.height_cm, u) : null
+  const [history, setHistory] = useState<BodyWeight[]>([])
+  useEffect(() => {
+    if (!store) return
+    let alive = true
+    store.loadBodyWeights().then(({ rows }) => {
+      if (alive) setHistory(rows)
+    })
+    return () => {
+      alive = false
+    }
+  }, [store, draft.weight_kg])
   return (
     <>
       <SectionHeader title="Body" description="Used for calorie and load estimates. Only you can see this." />
@@ -298,6 +315,23 @@ function BodySection({ draft, set }: SectionProps) {
             <div className="stat"><small>BMI</small><b>{b}</b><small className="muted">{bmiLabel(b)}</small></div>
             {age != null && <div className="stat"><small>Age</small><b>{age}</b><small className="muted">years</small></div>}
           </div>
+        )}
+      </Card>
+      <Card title="Weight history" description="Dated weigh-ins, including the one asked for when a session ends. Ready for later progress charts.">
+        {history.length === 0 ? (
+          <p className="muted">No dated weigh-ins yet. End a workout, or save a weight above.</p>
+        ) : (
+          <ul className="weight-history">
+            {history.slice(0, 12).map((row) => (
+              <li key={row.measured_on}>
+                <span>{row.measured_on}</span>
+                <b>{toDisplayWeight(row.weight_kg, u)} {u === 'metric' ? 'kg' : 'lb'}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+        {latestBodyWeight(history) && (
+          <small className="muted">Latest: {toDisplayWeight(latestBodyWeight(history)!.weight_kg, u)} {u === 'metric' ? 'kg' : 'lb'} on {latestBodyWeight(history)!.measured_on}.</small>
         )}
       </Card>
       <Card title="About you">
@@ -675,7 +709,7 @@ function DataSection({ user, store, profile }: { user: SessionUser; store: Worko
         <div className="row-actions">
           <div>
             <b>Everything (JSON)</b>
-            <small className="muted">Profile, weekly plan, date changes and every logged set. Readable by other apps and AI assistants.</small>
+            <small className="muted">Profile, weekly plan, date changes, logged sets and body-weight history. Readable by other apps and AI assistants.</small>
           </div>
           <button type="button" className="btn ghost" onClick={() => run('json')} disabled={!store || busy !== null}>
             <DownloadSimple className="icon" size={15} aria-hidden />

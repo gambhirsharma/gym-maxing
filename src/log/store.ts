@@ -1,6 +1,7 @@
 import { backend, friendlyError } from '../account/backend'
 import { EXERCISE_BY_CODE } from '../muscles'
 import { DEFAULT_PLAN, normalizePlan, type Overrides, type PlanOverride, type WeekPlan } from '../plan'
+import { asISODate, latestBodyWeight, sortBodyWeights, toBodyWeight, upsertBodyWeight, type BodyWeight } from './bodyWeight'
 import type { LoggedSet, NewSet } from './load'
 import type { Sync } from './offline'
 import { normalizeTargets, type Targets } from './targets'
@@ -32,6 +33,12 @@ export type WorkoutStore = {
   deleteSet(id: string): Promise<string | null>
   /** Every set, oldest first, for export. */
   allSets(): Promise<{ sets: LoggedSet[]; error: string | null }>
+  /** Dates whose gym session was finished. */
+  loadEndedDates(): Promise<{ dates: string[]; error: string | null }>
+  endSession(date: string): Promise<string | null>
+  /** Dated body weights, newest first. For progress charts as well as the end-of-session prompt. */
+  loadBodyWeights(): Promise<{ rows: BodyWeight[]; error: string | null }>
+  saveBodyWeight(row: BodyWeight): Promise<string | null>
 }
 
 export type SetPatch = Pick<LoggedSet, 'reps' | 'weight_kg'>
@@ -173,12 +180,84 @@ export function cloudStore(userId: string): CloudStore {
         if (rows.length < 1000) return { sets: out, error: null }
       }
     },
+    async loadEndedDates() {
+      const { data, error, status } = await db().from('workout_sessions').select('date').eq('user_id', userId)
+      const dates = ((data ?? []) as { date: string }[]).flatMap((r) => {
+        const date = asISODate(r.date)
+        return date ? [date] : []
+      })
+      return { dates, error: friendlyError(error, status) }
+    },
+    async endSession(date) {
+      const { error, status } = await db()
+        .from('workout_sessions')
+        .upsert({ user_id: userId, date, ended_at: new Date().toISOString() }, { onConflict: 'user_id,date' })
+        .abortSignal(signal())
+      return friendlyError(error, status)
+    },
+    async loadBodyWeights() {
+      const { data, error, status } = await db()
+        .from('body_weights')
+        .select('measured_on, weight_kg')
+        .eq('user_id', userId)
+        .order('measured_on', { ascending: false })
+      const rows = sortBodyWeights(((data ?? []) as Record<string, unknown>[]).flatMap((r) => {
+        const row = toBodyWeight(r)
+        return row ? [row] : []
+      }))
+      return { rows, error: friendlyError(error, status) }
+    },
+    async saveBodyWeight(row) {
+      const { error, status } = await db()
+        .from('body_weights')
+        .upsert({ user_id: userId, ...row, updated_at: new Date().toISOString() }, { onConflict: 'user_id,measured_on' })
+        .abortSignal(signal())
+      const saveError = friendlyError(error, status)
+      if (saveError) return saveError
+      return keepLatestProfileWeight(userId, row.measured_on)
+    },
   }
+}
+
+/** Keep profiles.weight_kg equal to the newest dated measurement. */
+async function keepLatestProfileWeight(userId: string, measuredOn: string) {
+  const db = backend()
+  const { data, error, status } = await db
+    .from('body_weights')
+    .select('measured_on, weight_kg')
+    .eq('user_id', userId)
+    .order('measured_on', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const loadError = friendlyError(error, status)
+  if (loadError) return loadError
+  const latest = data ? toBodyWeight(data as Record<string, unknown>) : null
+  if (!latest || latest.measured_on !== measuredOn) return null
+  const { data: updated, error: updateError, status: updateStatus } = await db
+    .from('profiles')
+    .update({ weight_kg: latest.weight_kg, updated_at: new Date().toISOString() })
+    .eq('id', userId)
+    .select('id')
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT))
+  if (updateError) return friendlyError(updateError, updateStatus)
+  if (updated?.length) return null
+  const { error: insertError, status: insertStatus } = await db
+    .from('profiles')
+    .insert({ id: userId, weight_kg: latest.weight_kg, updated_at: new Date().toISOString() })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT))
+  return friendlyError(insertError, insertStatus)
 }
 
 // ---------- This browser ----------
 
-const KEYS = { plan: 'gymx.plan.v1', overrides: 'gymx.overrides.v1', targets: 'gymx.targets.v1', sets: 'gymx.sets.v1' }
+const KEYS = {
+  plan: 'gymx.plan.v1',
+  overrides: 'gymx.overrides.v1',
+  targets: 'gymx.targets.v1',
+  sets: 'gymx.sets.v1',
+  ended: 'gymx.ended.v1',
+  weights: 'gymx.bodyWeights.v1',
+}
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -259,4 +338,35 @@ export const localStore: WorkoutStore = {
     )
     return { sets, error: null }
   },
+  async loadEndedDates() {
+    return { dates: read<string[]>(KEYS.ended, []).flatMap((d) => {
+      const date = asISODate(d)
+      return date ? [date] : []
+    }), error: null }
+  },
+  async endSession(date) {
+    const dates = new Set(read<string[]>(KEYS.ended, []).flatMap((d) => {
+      const iso = asISODate(d)
+      return iso ? [iso] : []
+    }))
+    dates.add(date)
+    return write(KEYS.ended, [...dates])
+  },
+  async loadBodyWeights() {
+    const rows = sortBodyWeights(read<unknown[]>(KEYS.weights, []).flatMap((r) => {
+      const row = r && typeof r === 'object' ? toBodyWeight(r as Record<string, unknown>) : null
+      return row ? [row] : []
+    }))
+    return { rows, error: null }
+  },
+  async saveBodyWeight(row) {
+    const { rows } = await localStore.loadBodyWeights()
+    return write(KEYS.weights, upsertBodyWeight(rows, row))
+  },
+}
+
+/** Last dated weight in this browser, for prefilling the end-of-session prompt when signed out. */
+export async function localLatestWeight() {
+  const { rows } = await localStore.loadBodyWeights()
+  return latestBodyWeight(rows)?.weight_kg ?? null
 }

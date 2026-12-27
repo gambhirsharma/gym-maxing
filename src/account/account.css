@@ -182,6 +182,9 @@
 .form-msg { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
 .form-msg.error { color: var(--danger-text); }
 .form-msg.ok { color: var(--tan-text); }
+.weight-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.weight-history li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.weight-history span { color: var(--muted); }
 
 /* ---------- Sign-in card ---------- */
 .auth-card {

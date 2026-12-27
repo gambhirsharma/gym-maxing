@@ -20,6 +20,7 @@ import type { LoggedSet, NewSet } from './log/load'
 import { targetFor, type Target, type Targets } from './log/targets'
 import { offlineStore, useSync, waitingChanges } from './log/offline'
 import { SyncBanner } from './log/SyncBanner'
+import { normalizeBodyWeight } from './log/bodyWeight'
 import { cloudStore, localPlan, localStore, localTargets, type SetPatch, type WorkoutStore } from './log/store'
 import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
 import { UNREACHABLE } from './account/backend'
@@ -97,6 +98,7 @@ export default function App() {
   const [targets, setTargets] = useState<Targets>(localTargets)
   const [date, setDate] = useState(todayISO)
   const [daySets, setDaySets] = useState<LoggedSet[]>([])
+  const [endedDates, setEndedDates] = useState<string[]>([])
   const [openLog, setOpenLog] = useState<string | null>(null)
   const [syncError, setSyncError] = useState<string | null>(null)
   const [focus, setFocus] = useState<string | null>(null)
@@ -148,7 +150,7 @@ export default function App() {
     // When the connection returns this runs again for the same store, and edits stay possible.
     if (savedPlan.current?.store !== store) savedPlan.current = null
     if (targetsReady.current !== store) targetsReady.current = null
-    Promise.all([store.loadPlan(), store.loadOverrides(), store.loadTargets()]).then(async ([p, o, t]) => {
+    Promise.all([store.loadPlan(), store.loadOverrides(), store.loadTargets(), store.loadEndedDates()]).then(async ([p, o, t, ended]) => {
       if (!alive) return
       // A new account starts from the plan already in this browser.
       const next = p.plan ?? (p.error ? null : localPlan())
@@ -189,8 +191,9 @@ export default function App() {
       if (!alive) return
       setOverrides(nextOverrides)
       setTargets(t.targets)
+      setEndedDates(ended.dates)
       targetsReady.current = t.error ? null : store
-      const error = p.error ?? o.error ?? t.error ?? seedError
+      const error = p.error ?? o.error ?? t.error ?? ended.error ?? seedError
       // The sync banner already says there is no connection.
       setSyncError(error === UNREACHABLE ? null : error)
     })
@@ -336,6 +339,55 @@ export default function App() {
   const secondary = [...dayActivation].filter(([, a]) => a.level === 1).map(([r]) => r)
 
   const progress = planProgress(dayPlan.exercises, daySets, targets)
+  const sessionEnded = endedDates.includes(date)
+  const workoutLabel = sessionEnded ? 'Session done' : progress.doneSets === 0 ? 'Start workout' : progress.percent === 100 ? 'Workout complete' : 'Continue workout'
+
+  const removeFromToday = async (code: string, deleteSets: boolean) => {
+    if (!store) return { undo: async () => 'Still loading. Try again in a moment.', error: 'Still loading. Try again in a moment.' }
+    const previous = overrides[date] ?? null
+    const logged = daySets.filter((s) => s.exercise_code === code)
+    writeOverride(date, {
+      name: dayPlan.exercises.length || dayPlan.overridden ? dayPlan.name : 'Extra session',
+      exercises: dayPlan.exercises.filter((c) => c !== code),
+    })
+    if (deleteSets) {
+      for (const s of logged) {
+        const err = await deleteSet(s.id)
+        if (err) return { undo: async () => err, error: err }
+      }
+    }
+    const undo = async () => {
+      writeOverride(date, previous ? { name: previous.name, exercises: previous.exercises } : null)
+      if (deleteSets) {
+        for (const s of logged) {
+          const { error } = await insertSet({
+            performed_on: s.performed_on,
+            exercise_code: s.exercise_code,
+            reps: s.reps,
+            weight_kg: s.weight_kg,
+          })
+          if (error) return error
+        }
+      }
+      return null
+    }
+    return { undo, error: null }
+  }
+
+  const endSession = async (weightKg: number | null) => {
+    if (!store) return 'Still loading. Try again in a moment.'
+    const endedError = await store.endSession(date)
+    if (endedError) return endedError
+    setEndedDates((all) => (all.includes(date) ? all : [...all, date]))
+    if (weightKg != null) {
+      const kg = normalizeBodyWeight(weightKg)
+      if (kg == null) return 'Enter a body weight between 20 and 400 kg.'
+      const weightError = await store.saveBodyWeight({ measured_on: date, weight_kg: kg })
+      if (weightError) return weightError
+    }
+    route.go('home')
+    return null
+  }
 
   const hoverAct = hover ? shownActivation.get(hover.region) : undefined
   const exName = (c: string) => `${c} ${EXERCISE_BY_CODE.get(c)?.name_en ?? ''}`
@@ -436,7 +488,7 @@ export default function App() {
           <div className="home-actions">
             <button className="start-workout" onClick={() => route.go('workout')}>
               <Barbell className="icon" size={20} aria-hidden />
-              {progress.doneSets === 0 ? 'Start workout' : progress.percent === 100 ? 'Workout complete' : 'Continue workout'}
+              {workoutLabel}
             </button>
             <button className="pill" onClick={() => route.go('plan')}>
               <CalendarBlank className="icon" size={16} aria-hidden /> Plan
@@ -504,7 +556,7 @@ export default function App() {
 
         <button className="start-workout" onClick={() => route.go('workout')}>
           <Barbell className="icon" size={20} aria-hidden />
-          {progress.doneSets === 0 ? 'Start workout' : progress.percent === 100 ? 'Workout complete' : 'Continue workout'}
+          {workoutLabel}
           {progress.doneSets > 0 && <small>{progress.doneSets}/{progress.totalSets} sets · {progress.percent}%</small>}
         </button>
 
@@ -668,6 +720,10 @@ export default function App() {
             name: dayPlan.exercises.length || dayPlan.overridden ? dayPlan.name : 'Extra session',
             exercises: [...dayPlan.exercises, code],
           })}
+          onRemoveExercise={removeFromToday}
+          onEndSession={endSession}
+          sessionEnded={sessionEnded}
+          userId={userId}
           onClose={() => route.go('home')}
         />
       )}

@@ -330,12 +330,14 @@ export function createMcpServer(user: UserData) {
     'export_my_data',
     {
       title: 'Export my data',
-      description: "Everything stored for the user: weekly plan, per-date changes and every logged set (up to 2000 sets), as JSON. Same content as the app's Account → Your data export.",
+      description: "Everything stored for the user: weekly plan, per-date changes, every logged set (up to 2000 sets) and dated body weights, as JSON. Same content as the app's Account → Your data export.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
     async () => {
-      const [{ plan, saved }, overrides, sets] = await Promise.all([user.plan(), user.overrides(), user.sets({ limit: 2000 })])
+      const [{ plan, saved }, overrides, sets, bodyWeights] = await Promise.all([
+        user.plan(), user.overrides(), user.sets({ limit: 2000 }), user.bodyWeights(),
+      ])
       return json({
         format: 'gymmaxing-export',
         version: 1,
@@ -343,6 +345,7 @@ export function createMcpServer(user: UserData) {
         plan: saved ? plan : null,
         plan_overrides: overrides,
         workout_sets: [...sets].sort((a, b) => a.performed_on.localeCompare(b.performed_on)),
+        body_weights: bodyWeights,
       })
     },
   )
