@@ -29,7 +29,8 @@ const config: CapacitorConfig = {
       backgroundColor: '#131312',
     },
     Keyboard: {
-      resize: 'body',
+      // Native resize shrinks the WebView, so dvh layouts stay above the keyboard.
+      resize: 'native',
     },
   },
 }

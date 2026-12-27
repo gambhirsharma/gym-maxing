@@ -50,10 +50,10 @@ export function AuthForm() {
       <p className="muted">
         {mode === 'sign-in'
           ? (isNativeApp()
-            ? 'Sign in to open your plan and workout log. Only this account can use them.'
+            ? 'Sign in to open your plan and log.'
             : 'Sign in to see your profile and training settings.')
           : (isNativeApp()
-            ? 'Create an account so your plan, log, and profile stay yours.'
+            ? 'Create an account to save your plan and log.'
             : 'Save your profile, body stats and training preferences.')}
       </p>
 

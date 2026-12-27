@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
-import { Keyboard } from '@capacitor/keyboard'
+import { Keyboard, KeyboardResize } from '@capacitor/keyboard'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { KeepAwake } from '@capacitor-community/keep-awake'
@@ -19,7 +19,18 @@ export async function bootNative() {
     /* plugin missing in a web build */
   }
   try {
+    await Keyboard.setResizeMode({ mode: KeyboardResize.Native })
     await Keyboard.setAccessoryBarVisible({ isVisible: true })
+    const setKeyboardOpen = (open: boolean) => {
+      document.documentElement.classList.toggle('keyboard-open', open)
+      if (open) revealFocusedField()
+    }
+    await Keyboard.addListener('keyboardWillShow', () => setKeyboardOpen(true))
+    await Keyboard.addListener('keyboardDidShow', () => revealFocusedField())
+    await Keyboard.addListener('keyboardWillHide', () => setKeyboardOpen(false))
+    document.addEventListener('focusin', () => {
+      if (document.documentElement.classList.contains('keyboard-open')) revealFocusedField()
+    })
   } catch {
     /* optional */
   }
@@ -31,6 +42,14 @@ export async function bootNative() {
   } catch {
     /* optional */
   }
+}
+
+function revealFocusedField() {
+  const el = document.activeElement
+  if (!(el instanceof HTMLElement) || !el.matches('input, textarea, select')) return
+  requestAnimationFrame(() => {
+    el.scrollIntoView({ block: 'center', inline: 'nearest' })
+  })
 }
 
 export async function hapticRep() {
