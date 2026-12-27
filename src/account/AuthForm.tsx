@@ -3,6 +3,7 @@ import { CheckCircle, Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react
 import { AppIcon } from '../BrandMark'
 import { backend, friendlyError } from './backend'
 import { refreshSession } from './useSession'
+import { isNativeApp } from '../native'
 
 export function AuthForm() {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
@@ -48,8 +49,12 @@ export function AuthForm() {
       <h2>{mode === 'sign-in' ? 'Welcome back' : 'Create your account'}</h2>
       <p className="muted">
         {mode === 'sign-in'
-          ? 'Sign in to see your profile and training settings.'
-          : 'Save your profile, body stats and training preferences.'}
+          ? (isNativeApp()
+            ? 'Sign in to open your plan and workout log. Only this account can use them.'
+            : 'Sign in to see your profile and training settings.')
+          : (isNativeApp()
+            ? 'Create an account so your plan, log, and profile stay yours.'
+            : 'Save your profile, body stats and training preferences.')}
       </p>
 
       <div className="segmented" role="tablist">

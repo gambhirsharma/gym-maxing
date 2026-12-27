@@ -92,6 +92,8 @@ Open the HTTPS URL, not `http://<ip>:5173`: logging sets and creating tokens nee
 
 The native app is the same React UI in a Capacitor shell. This Linux machine can generate and sync the Xcode project; installing on a simulator or iPhone needs a Mac with Xcode.
 
+The iPhone app asks you to sign in or create an account before anything else. The first login sets up your name and training goal, then a short tour of Home, Plan, Workout, and Profile. After that, only that signed-in account can use the app. The website stays usable without an account.
+
 Keep the local backend running, and keep Tailscale Serve pointing at the Vite server (`pnpm dev` on 5173, or `pnpm phone` on 4173). The iPhone must be on the same tailnet.
 
 ```bash

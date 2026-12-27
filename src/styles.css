@@ -499,3 +499,24 @@ button:not(:disabled):active { transform: scale(0.97); }
   .start-hex { stroke-dashoffset: 0; }
   .start-chevron, .start-word { opacity: 1; transform: none; }
 }
+
+/* ---------- First-login app tour ---------- */
+.app-tour {
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--tabbar) + var(--safe-bottom)) calc(16px + var(--safe-left));
+  background: #131312b8;
+}
+.app-tour-card {
+  width: min(440px, 100%); display: flex; flex-direction: column; gap: 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 20px 18px;
+  box-shadow: 0 16px 40px #000a;
+}
+.app-tour-card h2 { margin: 0; font-size: 22px; letter-spacing: -0.3px; }
+.app-tour-card p { margin: 0; font-size: 15px; line-height: 1.45; }
+.app-tour-card .setup-kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tan-text); }
+.app-tour-card .setup-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.app-tour-card .btn.primary { margin-left: auto; }
+@media (min-width: 800px) {
+  .app-tour { align-items: center; }
+}
