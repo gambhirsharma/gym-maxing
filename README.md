@@ -20,6 +20,7 @@ It's built for people who walk into a gym full of machines and don't know what t
 - 📝 **Workout log.** Log sets, reps and weight per exercise. After the first set, a row of weight chips is centred on the last weight you used (e.g. 30 kg → 20…50 kg), pre-filled with the last reps, so repeating a set is one tap. Hit 10+ reps on every set last time and it suggests one step heavier. Each exercise shows its last 5 sessions.
 - ⚖️ **Weight counted per machine.** Every exercise has a `load_type`: pin stack, plates per side (+ bar), dumbbell per hand, bodyweight (+ added) or assisted (counterweight).
 - 💪 **Workout mode.** Start the day's workout, tap through its machines and count reps. Sets save as you count, and a progress bar shows how much of the plan is done (each machine has its own sets × reps target, 3 × 10 to start with). Remove a machine from today only, then undo. End workout marks the session done and optionally logs body weight for that date.
+- 🍽️ **Pre-gym fuel.** Set your usual gym times for the week, then change one date when the day slips. The app times meals before that start and scales carbs and protein to your body weight so you arrive fed, not stuffed.
 - 💾 **Saved plans and logs.** Signed in, your plan and log are stored in your account (Postgres with row level security). Signed out, they stay in this browser.
 - 📶 **Works through a bad signal.** Every set, plan edit and target is saved on the device first and uploaded when the connection returns, even if the page was closed in between.
 - 🤖 **AI assistant (MCP).** Connect Claude or any MCP client, then say what you did ("chest press 3×10 at 40") or hand it your routine as a Markdown/text file, and it's stored as structured sets and a weekly plan. See [Connect your AI assistant](#connect-your-ai-assistant).
@@ -92,7 +93,7 @@ Open the HTTPS URL, not `http://<ip>:5173`: logging sets and creating tokens nee
 
 The native app is the same React UI in a Capacitor shell. This Linux machine can generate and sync the Xcode project; installing on a simulator or iPhone needs a Mac with Xcode.
 
-The iPhone app asks you to sign in or create an account before anything else. The first login sets up your name and training goal, then a short tour of Home, Plan, Workout, and Profile. After that, only that signed-in account can use the app. The website stays usable without an account.
+The iPhone app asks you to sign in or create an account before anything else. The first login sets up your name and training goal, then a short tour of Home, Plan, Fuel, Workout, and Profile. After that, only that signed-in account can use the app. The website stays usable without an account.
 
 Keep the local backend running, and keep Tailscale Serve pointing at the Vite server (`pnpm dev` on 5173, or `pnpm phone` on 4173). The iPhone must be on the same tailnet.
 

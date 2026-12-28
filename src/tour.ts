@@ -7,7 +7,7 @@ export type TourStep = {
   body: string
 }
 
-/** First-login walkthrough of the four main screens. */
+/** First-login walkthrough of the main screens. */
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'home',
@@ -20,6 +20,12 @@ export const TOUR_STEPS: TourStep[] = [
     tab: 'plan',
     title: 'Plan is your week',
     body: 'Name each day, add or remove machines, and change one date without rewriting the weekly split. Your plan is saved to this account.',
+  },
+  {
+    id: 'fuel',
+    tab: 'fuel',
+    title: 'Fuel times meals around the gym',
+    body: 'Keep a usual gym time for each weekday. If one day moves, change only that date — meal times and amounts follow the new start.',
   },
   {
     id: 'workout',

@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Vector3, type PerspectiveCamera } from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { ArrowArcRight, ArrowCounterClockwise, Barbell, CalendarBlank, CaretUp, CloudSlash, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
+import { ArrowArcRight, ArrowCounterClockwise, Barbell, CalendarBlank, CaretUp, CloudSlash, ForkKnife, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
 import { Body, type HoverInfo } from './Body'
 import {
   EXERCISE_BY_CODE,
@@ -37,6 +37,10 @@ import { StartSplash } from './StartSplash'
 import { AppTour } from './AppTour'
 import { markIntroSeen, nextStartIntro, type IntroKind, type IntroSessionStatus } from './intro'
 import { isNativeApp } from './native'
+import { FuelHomeCard, FuelPage } from './fuel/FuelPage'
+import { gymTimeOn, loadFuelSchedule, saveFuelSchedule, scheduleFromPlan, type FuelSchedule } from './fuel/schedule'
+import { suggestFuel } from './fuel/suggest'
+import './fuel/fuel.css'
 
 /** True when the main input can hover (mouse/trackpad); false on phones and tablets. */
 function useFinePointer() {
@@ -137,6 +141,11 @@ export default function App() {
 function GymApp({ session, tour = false }: { session: SessionState; tour?: boolean }) {
   const [plan, setPlan] = useState(localPlan)
   const [overrides, setOverrides] = useState<Overrides>({})
+  const fuelSaved = useRef(loadFuelSchedule().saved)
+  const [schedule, setSchedule] = useState<FuelSchedule>(() => {
+    const loaded = loadFuelSchedule()
+    return loaded.saved ? loaded.schedule : scheduleFromPlan(localPlan())
+  })
   const [targets, setTargets] = useState<Targets>(localTargets)
   const [date, setDate] = useState(todayISO)
   const [daySets, setDaySets] = useState<LoggedSet[]>([])
@@ -161,7 +170,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
   }, [phone, tab])
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const finePointer = useFinePointer()
-  const covered = tab === 'workout' || tab === 'profile'
+  const covered = tab === 'workout' || tab === 'profile' || tab === 'fuel'
   const tourUser = session.user?.id ?? 'local'
   const [tourOpen, setTourOpen] = useState(() => tour && !tourSeen(tourUser))
 
@@ -205,6 +214,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
             t = { targets: mine, error: await store.saveTargets(mine) }
           }
         }
+        if (!fuelSaved.current) setSchedule(scheduleFromPlan(next))
         // An edit still waiting for typing to pause wins over what was just read.
         const editing = savedPlan.current && savedPlan.current.json !== JSON.stringify(planNow.current)
         if (!editing) {
@@ -281,6 +291,22 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
   const dayPlan = resolveDay(plan, overrides, date)
   const day = dayIdOf(date)
   const isToday = date === todayISO()
+  const fuelPlan = suggestFuel({
+    date,
+    gymClock: gymTimeOn(schedule, date),
+    today: todayISO(),
+    now: new Date(),
+    weightKg: null,
+    sessionMinutes: null,
+    goal: null,
+  })
+
+  const writeSchedule = (next: FuelSchedule) => {
+    fuelSaved.current = true
+    setSchedule(next)
+    const err = saveFuelSchedule(next)
+    if (err) setSyncError(err)
+  }
   const dayActivation = useMemo(() => computeActivation(dayPlan.exercises), [dayPlan.exercises])
   const shownActivation = useMemo(
     () => (focus ? computeActivation([focus]) : dayActivation),
@@ -538,6 +564,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
             <div><b>{progress.percent}%</b><span>of plan</span></div>
             <div><b>{dayPlan.exercises.length}</b><span>machines</span></div>
           </div>
+          <FuelHomeCard plan={fuelPlan} onOpen={() => route.go('fuel')} />
           <div className="home-actions">
             <button className="start-workout" onClick={() => route.go('workout')}>
               <Barbell className="icon" size={20} aria-hidden />
@@ -611,6 +638,10 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           <Barbell className="icon" size={20} aria-hidden />
           {workoutLabel}
           {progress.doneSets > 0 && <small>{progress.doneSets}/{progress.totalSets} sets · {progress.percent}%</small>}
+        </button>
+        <button className="pill" onClick={() => route.go('fuel')}>
+          <ForkKnife className="icon" size={16} aria-hidden />
+          Fuel · eat before the gym
         </button>
 
         <div className="hero">
@@ -781,6 +812,21 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
         />
       )}
 
+      {tab === 'fuel' && (
+        <FuelPage
+          embedded={phone}
+          date={date}
+          onDate={setDate}
+          plan={plan}
+          overrides={overrides}
+          schedule={schedule}
+          onSchedule={writeSchedule}
+          store={store}
+          userId={userId}
+          onClose={() => route.go('home')}
+        />
+      )}
+
       {tab === 'profile' && (
         <AccountPage
           embedded={phone}
@@ -803,6 +849,7 @@ function readRoute(): Route {
   const hash = window.location.hash
   if (hash === '#/workout') return { tab: 'workout', section: 'profile' }
   if (hash === '#/plan') return { tab: 'plan', section: 'profile' }
+  if (hash === '#/fuel') return { tab: 'fuel', section: 'profile' }
   const account = hash.match(/^#\/account(?:\/([\w-]+))?/)
   if (account) {
     return { tab: 'profile', section: account[1] && isSection(account[1]) ? account[1] : 'profile' }
@@ -813,11 +860,12 @@ function readRoute(): Route {
 function hashFor(tab: TabId, section: SectionId = 'profile') {
   if (tab === 'workout') return '#/workout'
   if (tab === 'plan') return '#/plan'
+  if (tab === 'fuel') return '#/fuel'
   if (tab === 'profile') return `#/account/${section}`
   return window.location.pathname + window.location.search
 }
 
-/** Hash routes keep reloads on the same tab: Home, Plan, Workout, Profile. */
+/** Hash routes keep reloads on the same tab: Home, Plan, Fuel, Workout, Profile. */
 function useAppRoute() {
   const [route, setRoute] = useState(readRoute)
   useEffect(() => {
