@@ -29,6 +29,9 @@ importers:
       '@capacitor-community/keep-awake':
         specifier: ^9.0.0
         version: 9.0.0(@capacitor/core@9.2.1)
+      '@capacitor/android':
+        specifier: ^9.2.1
+        version: 9.2.1(@capacitor/core@9.2.1)
       '@capacitor/app':
         specifier: ^9.0.3
         version: 9.0.3(@capacitor/core@9.2.1)
@@ -305,6 +308,11 @@ packages:
     resolution: {integrity: sha512-LL9LOj0STC3/cAmiPS2i8/Hk5wxaGbcqTH92yI2y93VAi7aXsihjR9R3fOzIJqrlrmhBdNTowAS8lPPTEnmPqg==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/android@9.2.1':
+    resolution: {integrity: sha512-6U/jg0N04i8FUIYlUOOp6020K4jQm5d57Vv+cq45bdNlMtQ9EbtXBJ2Jt3N+FKMnujU85z1zvo5OReLCApoXmQ==}
+    peerDependencies:
+      '@capacitor/core': ^9.2.0
 
   '@capacitor/app@9.0.3':
     resolution: {integrity: sha512-Ln9rf8k3gjJFNeSy7jReeytLGnZFM6OGvnl5Vh2UMV6o9pg/8ypHz6/yO5Mo6gfFpAZNhpgT5V+d0YthzJLW8w==}
@@ -2354,6 +2362,10 @@ snapshots:
   '@better-fetch/fetch@1.3.2': {}
 
   '@capacitor-community/keep-awake@9.0.0(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
+
+  '@capacitor/android@9.2.1(@capacitor/core@9.2.1)':
     dependencies:
       '@capacitor/core': 9.2.1
 

@@ -1,6 +1,6 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
-const liveUrl = process.env.GYM_IOS_LIVE_URL
+const liveUrl = process.env.GYM_IOS_LIVE_URL || process.env.GYM_ANDROID_LIVE_URL
 
 const config: CapacitorConfig = {
   appId: 'app.gymmaxing.ios',
@@ -13,8 +13,13 @@ const config: CapacitorConfig = {
     preferredContentMode: 'mobile',
     scheme: 'GymMaxing',
   },
+  android: {
+    // The Android project's own applicationId is app.gymmaxing.android (android/app/build.gradle).
+    backgroundColor: '#131312',
+  },
   server: {
     iosScheme: 'https',
+    androidScheme: 'https',
     hostname: 'localhost',
     ...(liveUrl ? { url: liveUrl, cleartext: false } : {}),
   },
