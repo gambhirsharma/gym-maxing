@@ -99,7 +99,7 @@ export function createMcpServer(user: UserData) {
       title: 'List exercises',
       description:
         'The whole exercise catalog (about 60 entries) with codes, names, equipment and load_type. Call this before importing a routine, to map every exercise in one go.',
-      inputSchema: { group: z.enum(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core']).optional() },
+      inputSchema: { group: z.enum(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'legs', 'core', 'cardio']).optional() },
       annotations: { readOnlyHint: true },
     },
     async ({ group }) => json(EXERCISES.filter((e) => !group || e.group === group).map(describe)),

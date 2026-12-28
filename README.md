@@ -68,7 +68,10 @@ Open the URL Vite prints, usually <http://localhost:5173>. The dev server is sta
 ```bash
 pnpm build      # type-checks, then builds to dist/
 pnpm preview    # serves the production build locally
+pnpm test       # catalog, plan, logging, storage and API checks
 ```
+
+GitHub Actions runs the same tests and a production build on every push and pull request.
 
 ### Run the API (MCP endpoint) locally
 

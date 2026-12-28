@@ -1,4 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { UserData, resolveToken, takeEstimate, userFromJwt } from './data'
 import { FoodError, estimateMeal, parseMeal } from './food'
@@ -103,7 +105,7 @@ async function handleEstimate(req: IncomingMessage, res: ServerResponse) {
   }
 }
 
-const app = createServer(async (req, res) => {
+export const app = createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', 'http://localhost').pathname.replace(/\/+$/, '')
   try {
     if (path === '/api/health') return send(res, 200, { ok: true })
@@ -117,6 +119,10 @@ const app = createServer(async (req, res) => {
   }
 })
 
-const port = Number(process.env.PORT ?? 8787)
-const host = process.env.HOST ?? '127.0.0.1'
-app.listen(port, host, () => console.log(`[api] listening on http://${host}:${port}/api`))
+/** Listen only when this file is the process entry, so tests can import the server. */
+const entry = process.argv[1] ? resolve(process.argv[1]) : ''
+if (entry === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT ?? 8787)
+  const host = process.env.HOST ?? '127.0.0.1'
+  app.listen(port, host, () => console.log(`[api] listening on http://${host}:${port}/api`))
+}

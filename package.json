@@ -9,6 +9,8 @@
     "build": "tsc -b && tsc -p server && vite build && vite build -c vite.server.config.ts",
     "build:api": "vite build -c vite.server.config.ts",
     "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "phone": "AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local vite build --outDir dist-phone && AMPLIFY_BACKEND_URL=http://localhost:3001 vite preview --outDir dist-phone --host 127.0.0.1 --port 4173 --strictPort",
     "ios": "node scripts/ios.mjs",
     "ios:live": "node scripts/ios.mjs --live",
@@ -51,6 +53,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
