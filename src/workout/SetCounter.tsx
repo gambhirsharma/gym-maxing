@@ -10,6 +10,7 @@ import { SET_GONE, type WorkoutStore } from '../log/store'
 import { Stepper } from '../log/Stepper'
 import { TargetEditor } from '../log/TargetEditor'
 import type { Target } from '../log/targets'
+import { hapticRep, hapticSet } from '../native'
 
 const SAVE_DELAY = 400
 /** Shortcuts around the target, e.g. 10 → 6, 8, 10, 12, 15. */
@@ -140,6 +141,7 @@ export function SetCounter({ ex, date, store, sets, target, onTarget, actions, o
 
   const switchTo = (next: Slot) => {
     void save(slot.current)
+    if (next.reps === 0 && slot.current.reps > 0) void hapticSet()
     slot.current = next
     rerender((n) => n + 1)
   }
@@ -167,7 +169,11 @@ export function SetCounter({ ex, date, store, sets, target, onTarget, actions, o
   const step = ex.step_kg || 2.5
   const bumpWeight = (dir: 1 | -1) =>
     change({ weight: Math.min(ex.max_kg ?? 1000, Math.max(0, snapToStep((weight ?? 0) + dir * step, step))) })
-  const setReps = (n: number) => change({ reps: Math.min(200, Math.max(0, n)) })
+  const setReps = (n: number) => {
+    const next = Math.min(200, Math.max(0, n))
+    if (next > reps) void hapticRep()
+    change({ reps: next })
+  }
   const showTotal = ex.load_type === 'plates_per_side' || ex.load_type === 'dumbbell_each'
 
   if (past == null) return <p className="muted counter-loading">Loading your last session…</p>

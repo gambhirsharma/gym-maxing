@@ -13,6 +13,7 @@ import { targetFor, type Target, type Targets } from '../log/targets'
 import type { Progress } from './progress'
 import { BodyWeightStep, ConfirmEnd, ConfirmRemove } from './SessionSheets'
 import { SetCounter, type SetActions } from './SetCounter'
+import { keepAwake } from '../native'
 import './workout.css'
 
 type Undo = { label: string; run: () => Promise<string | null> }
@@ -78,6 +79,11 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
     const t = setTimeout(() => setUndo(null), 8000)
     return () => clearTimeout(t)
   }, [undo])
+
+  useEffect(() => {
+    void keepAwake(true)
+    return () => { void keepAwake(false) }
+  }, [])
 
   const codes = dayPlan.exercises.filter((c) => EXERCISE_BY_CODE.has(c))
   const finished = codes.length > 0 && progress.percent === 100

@@ -5,5 +5,14 @@ dist-phone
 .amplify/
 _site/
 
+# Capacitor copies the web build here; Xcode regenerates Pods.
+ios/App/App/public
+ios/App/Pods
+ios/capacitor-cordova-ios-plugins
+ios/App/output
+**/xcuserdata
+**/*.xcuserstate
+DerivedData
+
 .secrets/
 /amplify.local.json

@@ -14,7 +14,13 @@
       "appName": "gym-maxing",
       "emailAndPassword": {
         "enabled": true
-      }
+      },
+      // This origin is the classic Amplify Hosting app in eu-south-1. Gen 3 does not host it, so the browser is refused unless it is listed exactly.
+      "trustedOrigins": [
+        "https://main.d2gpoh1i7h6f4x.amplifyapp.com",
+        "https://localhost",
+        "capacitor://localhost"
+      ]
     }
   }
 }

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { CheckCircle, Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react'
-import { BrandMark } from '../BrandMark'
+import { AppIcon } from '../BrandMark'
 import { backend, friendlyError } from './backend'
 import { refreshSession } from './useSession'
+import { isNativeApp } from '../native'
 
 export function AuthForm() {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
@@ -41,12 +42,19 @@ export function AuthForm() {
 
   return (
     <form className="auth-card" onSubmit={submit}>
-      <BrandMark className="auth-logo" size={40} />
+      <div className="auth-brand">
+        <AppIcon className="auth-logo" size={72} />
+        <p className="auth-word">Gym<span>Maxing</span></p>
+      </div>
       <h2>{mode === 'sign-in' ? 'Welcome back' : 'Create your account'}</h2>
       <p className="muted">
         {mode === 'sign-in'
-          ? 'Sign in to see your profile and training settings.'
-          : 'Save your profile, body stats and training preferences.'}
+          ? (isNativeApp()
+            ? 'Sign in to open your plan and log.'
+            : 'Sign in to see your profile and training settings.')
+          : (isNativeApp()
+            ? 'Create an account to save your plan and log.'
+            : 'Save your profile, body stats and training preferences.')}
       </p>
 
       <div className="segmented" role="tablist">

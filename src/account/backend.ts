@@ -1,4 +1,6 @@
 import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { isNativeApp } from '../native'
+import { nativeAuthMode, resolveBackendUrl } from './backendUrl'
 
 /**
  * One Amplify Gen 3 backend client for the page (sign-in + Data API).
@@ -6,10 +8,8 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
  * With no backend configured (plain `pnpm dev`), accounts are simply disabled.
  */
 const configuredUrl = import.meta.env.AMPLIFY_BACKEND_URL as string
-// The local backend is on this machine's localhost. A phone on the tailnet can't reach that,
-// so it goes through the dev / preview server's proxy instead (vite.config.ts).
-const viaProxy = configuredUrl.startsWith('http://localhost:') && window.location.hostname.endsWith('.ts.net')
-const url = configuredUrl && viaProxy ? window.location.origin : configuredUrl
+const page = typeof window === 'undefined' ? { hostname: '', origin: '' } : window.location
+const url = resolveBackendUrl(configuredUrl, page.hostname, page.origin)
 const key = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string
 
 export const backendConfigured = Boolean(url && key)
@@ -17,7 +17,10 @@ export const backendConfigured = Boolean(url && key)
 let client: ReturnType<typeof createClient<any>> | undefined
 export function backend() {
   if (!backendConfigured) throw new Error('Amplify backend is not configured')
-  if (!client) client = createClient(url, key)
+  if (!client) {
+    const authMode = nativeAuthMode(typeof window !== 'undefined' && isNativeApp(), url, page.hostname)
+    client = authMode ? createClient(url, key, { auth: { authMode } }) : createClient(url, key)
+  }
   return client
 }
 

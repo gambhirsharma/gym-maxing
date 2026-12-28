@@ -23,13 +23,20 @@ import { SyncBanner } from './log/SyncBanner'
 import { normalizeBodyWeight } from './log/bodyWeight'
 import { cloudStore, localPlan, localStore, localTargets, type SetPatch, type WorkoutStore } from './log/store'
 import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
+import { AccountReady } from './account/AccountSetup'
+import { AuthGate, SessionCheck } from './account/AuthGate'
 import { UNREACHABLE } from './account/backend'
-import { refreshSession, useSession } from './account/useSession'
+import { markTourSeen, tourSeen } from './account/onboarding'
+import { refreshSession, useSession, type SessionState } from './account/useSession'
 import { planProgress } from './workout/progress'
 import { WorkoutPage } from './workout/WorkoutPage'
 import { BrandMark } from './BrandMark'
 import { ViewerBoundary } from './ViewerBoundary'
 import { TabBar, type TabId } from './nav/TabBar'
+import { StartSplash } from './StartSplash'
+import { AppTour } from './AppTour'
+import { markIntroSeen, nextStartIntro, type IntroKind, type IntroSessionStatus } from './intro'
+import { isNativeApp } from './native'
 
 /** True when the main input can hover (mouse/trackpad); false on phones and tablets. */
 function useFinePointer() {
@@ -93,6 +100,41 @@ const TOOLTIP_W = 280
 const TOOLTIP_H = 120
 
 export default function App() {
+  const session = useSession()
+  const [intro, setIntro] = useState<IntroKind | null>(null)
+  const introPrev = useRef<IntroSessionStatus | null>(null)
+  useEffect(() => {
+    const next = nextStartIntro(session.status, introPrev.current)
+    if (session.status !== 'loading') introPrev.current = session.status
+    if (next) setIntro(next)
+  }, [session.status])
+
+  const finishIntro = () => {
+    if (!intro) return
+    markIntroSeen(intro)
+    if (intro === 'launch' && session.status === 'signed-in') markIntroSeen('login')
+    setIntro(null)
+  }
+
+  const native = isNativeApp()
+
+  return (
+    <>
+      {intro && <StartSplash onDone={finishIntro} />}
+      {!native && <GymApp session={session} />}
+      {native && session.status === 'loading' && <SessionCheck />}
+      {native && session.status === 'signed-out' && <AuthGate />}
+      {native && session.status === 'disabled' && <GymApp session={session} tour />}
+      {native && session.status === 'signed-in' && session.user && (
+        <AccountReady user={session.user}>
+          <GymApp session={session} tour />
+        </AccountReady>
+      )}
+    </>
+  )
+}
+
+function GymApp({ session, tour = false }: { session: SessionState; tour?: boolean }) {
   const [plan, setPlan] = useState(localPlan)
   const [overrides, setOverrides] = useState<Overrides>({})
   const [targets, setTargets] = useState<Targets>(localTargets)
@@ -119,8 +161,9 @@ export default function App() {
   }, [phone, tab])
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const finePointer = useFinePointer()
-  const session = useSession()
   const covered = tab === 'workout' || tab === 'profile'
+  const tourUser = session.user?.id ?? 'local'
+  const [tourOpen, setTourOpen] = useState(() => tour && !tourSeen(tourUser))
 
   // Signed in: the plan and log live in the backend. Signed out (or no backend): in this browser.
   const userId = session.status === 'signed-in' ? session.user?.id : undefined
@@ -394,6 +437,16 @@ export default function App() {
 
   return (
     <div className={['app', phone ? 'phone' : 'desktop', `tab-${tab}`, split ? 'split' : ''].join(' ')}>
+      {tourOpen && (
+        <AppTour
+          onTab={route.go}
+          onDone={() => {
+            markTourSeen(tourUser)
+            setTourOpen(false)
+            route.go('home')
+          }}
+        />
+      )}
       {showBody && (
       <section className="viewer">
         <ViewerBoundary>
