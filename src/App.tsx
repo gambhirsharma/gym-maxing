@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Vector3, type PerspectiveCamera } from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { ArrowArcRight, ArrowCounterClockwise, Barbell, CalendarBlank, CaretUp, CloudSlash, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
+import { ArrowArcRight, ArrowCounterClockwise, Barbell, CalendarBlank, CaretUp, CloudSlash, ForkKnife, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
 import { Body, type HoverInfo } from './Body'
 import {
   EXERCISE_BY_CODE,
@@ -30,6 +30,7 @@ import { markTourSeen, tourSeen } from './account/onboarding'
 import { refreshSession, useSession, type SessionState } from './account/useSession'
 import { planProgress } from './workout/progress'
 import { WorkoutPage } from './workout/WorkoutPage'
+import { FoodPage } from './food/FoodPage'
 import { BrandMark } from './BrandMark'
 import { ViewerBoundary } from './ViewerBoundary'
 import { TabBar, type TabId } from './nav/TabBar'
@@ -161,7 +162,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
   }, [phone, tab])
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const finePointer = useFinePointer()
-  const covered = tab === 'workout' || tab === 'profile'
+  const covered = tab === 'workout' || tab === 'food' || tab === 'profile'
   const tourUser = session.user?.id ?? 'local'
   const [tourOpen, setTourOpen] = useState(() => tour && !tourSeen(tourUser))
 
@@ -612,6 +613,11 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           {workoutLabel}
           {progress.doneSets > 0 && <small>{progress.doneSets}/{progress.totalSets} sets · {progress.percent}%</small>}
         </button>
+        {!phone && (
+          <button className="btn-quiet" onClick={() => route.go('food')}>
+            <ForkKnife className="icon" size={18} aria-hidden /> Food and calories
+          </button>
+        )}
 
         <div className="hero">
           <div className="hero-tags">
@@ -781,6 +787,18 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
         />
       )}
 
+      {tab === 'food' && (
+        <FoodPage
+          embedded={phone}
+          date={date}
+          onDate={setDate}
+          store={store}
+          signedIn={Boolean(userId)}
+          onSignIn={signIn}
+          onClose={() => route.go('home')}
+        />
+      )}
+
       {tab === 'profile' && (
         <AccountPage
           embedded={phone}
@@ -802,6 +820,7 @@ type Route = { tab: TabId; section: SectionId }
 function readRoute(): Route {
   const hash = window.location.hash
   if (hash === '#/workout') return { tab: 'workout', section: 'profile' }
+  if (hash === '#/food') return { tab: 'food', section: 'profile' }
   if (hash === '#/plan') return { tab: 'plan', section: 'profile' }
   const account = hash.match(/^#\/account(?:\/([\w-]+))?/)
   if (account) {
@@ -812,12 +831,13 @@ function readRoute(): Route {
 
 function hashFor(tab: TabId, section: SectionId = 'profile') {
   if (tab === 'workout') return '#/workout'
+  if (tab === 'food') return '#/food'
   if (tab === 'plan') return '#/plan'
   if (tab === 'profile') return `#/account/${section}`
   return window.location.pathname + window.location.search
 }
 
-/** Hash routes keep reloads on the same tab: Home, Plan, Workout, Profile. */
+/** Hash routes keep reloads on the same tab: Home, Plan, Workout, Food, Profile. */
 function useAppRoute() {
   const [route, setRoute] = useState(readRoute)
   useEffect(() => {

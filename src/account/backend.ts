@@ -12,6 +12,7 @@ const page = typeof window === 'undefined' ? { hostname: '', origin: '' } : wind
 const url = resolveBackendUrl(configuredUrl, page.hostname, page.origin)
 const key = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string
 
+export const backendUrl = url
 export const backendConfigured = Boolean(url && key)
 
 let client: ReturnType<typeof createClient<any>> | undefined

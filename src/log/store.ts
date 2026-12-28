@@ -1,6 +1,7 @@
 import { backend, friendlyError } from '../account/backend'
 import { EXERCISE_BY_CODE } from '../muscles'
 import { DEFAULT_PLAN, normalizePlan, type Overrides, type PlanOverride, type WeekPlan } from '../plan'
+import { foodOn, normalizeGoal, toFoodEntry, upsertFood, type FoodEntry } from '../food/food'
 import { asISODate, latestBodyWeight, sortBodyWeights, toBodyWeight, upsertBodyWeight, type BodyWeight } from './bodyWeight'
 import type { LoggedSet, NewSet } from './load'
 import type { Sync } from './offline'
@@ -39,11 +40,24 @@ export type WorkoutStore = {
   /** Dated body weights, newest first. For progress charts as well as the end-of-session prompt. */
   loadBodyWeights(): Promise<{ rows: BodyWeight[]; error: string | null }>
   saveBodyWeight(row: BodyWeight): Promise<string | null>
+  /** What was eaten on one date, in the order it was logged. */
+  foodOn(date: string): Promise<{ entries: FoodEntry[]; error: string | null }>
+  /** Every food entry, oldest first, for export. */
+  allFood(): Promise<{ entries: FoodEntry[]; error: string | null }>
+  /** Adds an entry, or replaces the one with the same id. */
+  saveFood(entry: FoodEntry): Promise<string | null>
+  deleteFood(id: string): Promise<string | null>
+  /** Daily goal in kcal, or null when none is set. */
+  loadCalorieGoal(): Promise<{ goal: number | null; error: string | null }>
+  saveCalorieGoal(goal: number | null): Promise<string | null>
 }
 
 export type SetPatch = Pick<LoggedSet, 'reps' | 'weight_kg'>
 
 const SET_COLUMNS = 'id, performed_on, exercise_code, set_index, reps, weight_kg, load_type, rpe, source, created_at'
+
+const FOOD_COLUMNS = 'id, eaten_on, name, calories, protein_g, carbs_g, fat_g, source, created_at'
+const toFood = (data: unknown) => ((data ?? []) as Record<string, unknown>[]).flatMap((r) => toFoodEntry(r) ?? [])
 
 /** numeric columns come back from the Data API as strings. */
 function toSet(row: Record<string, unknown>): LoggedSet {
@@ -216,6 +230,50 @@ export function cloudStore(userId: string): CloudStore {
       if (saveError) return saveError
       return keepLatestProfileWeight(userId, row.measured_on)
     },
+    async foodOn(date) {
+      const { data, error, status } = await db()
+        .from('food_entries')
+        .select(FOOD_COLUMNS)
+        .eq('user_id', userId)
+        .eq('eaten_on', date)
+        .order('created_at')
+      return { entries: toFood(data), error: friendlyError(error, status) }
+    },
+    async allFood() {
+      const out: FoodEntry[] = []
+      for (let from = 0; ; from += 1000) {
+        const { data, error, status } = await db()
+          .from('food_entries')
+          .select(FOOD_COLUMNS)
+          .eq('user_id', userId)
+          .order('eaten_on')
+          .order('created_at')
+          .order('id')
+          .range(from, from + 999)
+        if (error) return { entries: out, error: friendlyError(error, status) }
+        out.push(...toFood(data))
+        if ((data ?? []).length < 1000) return { entries: out, error: null }
+      }
+    },
+    async saveFood(entry) {
+      const { error, status } = await db().from('food_entries').upsert({ user_id: userId, ...entry }, { onConflict: 'id' }).abortSignal(signal())
+      return friendlyError(error, status)
+    },
+    async deleteFood(id) {
+      const { error, status } = await db().from('food_entries').delete().eq('id', id).eq('user_id', userId).abortSignal(signal())
+      return friendlyError(error, status)
+    },
+    async loadCalorieGoal() {
+      const { data, error, status } = await db().from('profiles').select('calorie_goal').eq('id', userId).maybeSingle()
+      return { goal: normalizeGoal((data as { calorie_goal?: unknown } | null)?.calorie_goal), error: friendlyError(error, status) }
+    },
+    async saveCalorieGoal(goal) {
+      const { error, status } = await db()
+        .from('profiles')
+        .upsert({ id: userId, calorie_goal: goal, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+        .abortSignal(signal())
+      return friendlyError(error, status)
+    },
   }
 }
 
@@ -257,6 +315,8 @@ const KEYS = {
   sets: 'gymx.sets.v1',
   ended: 'gymx.ended.v1',
   weights: 'gymx.bodyWeights.v1',
+  food: 'gymx.food.v1',
+  calorieGoal: 'gymx.calorieGoal.v1',
 }
 
 function read<T>(key: string, fallback: T): T {
@@ -362,6 +422,25 @@ export const localStore: WorkoutStore = {
   async saveBodyWeight(row) {
     const { rows } = await localStore.loadBodyWeights()
     return write(KEYS.weights, upsertBodyWeight(rows, row))
+  },
+  async foodOn(date) {
+    return { entries: foodOn(read<FoodEntry[]>(KEYS.food, []), date), error: null }
+  },
+  async allFood() {
+    const entries = read<FoodEntry[]>(KEYS.food, []).sort((a, b) => a.eaten_on.localeCompare(b.eaten_on) || a.created_at.localeCompare(b.created_at))
+    return { entries, error: null }
+  },
+  async saveFood(entry) {
+    return write(KEYS.food, upsertFood(read<FoodEntry[]>(KEYS.food, []), entry))
+  },
+  async deleteFood(id) {
+    return write(KEYS.food, read<FoodEntry[]>(KEYS.food, []).filter((f) => f.id !== id))
+  },
+  async loadCalorieGoal() {
+    return { goal: normalizeGoal(read<unknown>(KEYS.calorieGoal, null)), error: null }
+  },
+  async saveCalorieGoal(goal) {
+    return write(KEYS.calorieGoal, goal)
   },
 }
 

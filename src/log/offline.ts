@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { SESSION_ENDED, UNREACHABLE } from '../account/backend'
+import { foodOn, upsertFood, type FoodEntry } from '../food/food'
 import type { Overrides, PlanOverride, WeekPlan } from '../plan'
 import { sortBodyWeights, upsertBodyWeight, type BodyWeight } from './bodyWeight'
 import type { LoggedSet } from './load'
@@ -19,6 +20,8 @@ type Change =
   | { op: 'override'; date: string; value: PlanOverride | null }
   | { op: 'session'; date: string }
   | { op: 'bodyWeight'; row: BodyWeight }
+  | { op: 'food'; id: string; entry: FoodEntry | null }
+  | { op: 'calorieGoal'; goal: number | null }
 /** One pending change per thing changed; `rev` tells a newer change from the one being uploaded. */
 type Entry = Change & { key: string; rev: string }
 
@@ -30,6 +33,8 @@ type Cache = {
   sets: LoggedSet[]
   ended?: string[]
   bodyWeights?: BodyWeight[]
+  food?: FoodEntry[]
+  calorieGoal?: number | null
 }
 
 export type SyncState = {
@@ -57,6 +62,7 @@ export type Sync = {
 const OUTBOX = 'gymx.outbox.v1.'
 const CACHE = 'gymx.cache.v1.'
 const CACHED_SETS = 500
+const CACHED_FOOD = 200
 const TIMEOUT = 12_000
 const RETRY_MIN = 2_000
 const RETRY_MAX = 60_000
@@ -120,7 +126,11 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
   }
   const saveCache = () => {
     // After signing out the copy must not come back.
-    if (running) write(CACHE + userId, { ...cache, sets: [...cache.sets].sort(bySession).slice(0, CACHED_SETS) })
+    if (running) write(CACHE + userId, {
+      ...cache,
+      sets: [...cache.sets].sort(bySession).slice(0, CACHED_SETS),
+      food: cache.food && [...cache.food].sort((a, b) => b.eaten_on.localeCompare(a.eaten_on)).slice(0, CACHED_FOOD),
+    })
   }
 
   const snapshot = (): SyncState => {
@@ -168,6 +178,8 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
       case 'override': return e.value ? cloud.saveOverride(e.value) : cloud.deleteOverride(e.date)
       case 'session': return cloud.endSession(e.date)
       case 'bodyWeight': return cloud.saveBodyWeight(e.row)
+      case 'food': return e.entry ? cloud.saveFood(e.entry) : cloud.deleteFood(e.id)
+      case 'calorieGoal': return cloud.saveCalorieGoal(e.goal)
     }
   }
 
@@ -197,6 +209,12 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
         break
       case 'bodyWeight':
         c.bodyWeights = upsertBodyWeight(c.bodyWeights ?? [], e.row)
+        break
+      case 'food':
+        c.food = e.entry ? upsertFood(c.food ?? [], e.entry) : (c.food ?? []).filter((f) => f.id !== e.id)
+        break
+      case 'calorieGoal':
+        c.calorieGoal = e.goal
     }
   }
 
@@ -381,6 +399,26 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
       return { rows: sortBodyWeights(view().bodyWeights ?? []), error: other(error) }
     },
     saveBodyWeight: async (row) => enqueue(`bodyWeight:${row.measured_on}`, { op: 'bodyWeight', row }),
+    async foodOn(date) {
+      const error = await load(() => cloud.foodOn(date), (r) => {
+        cache.food = [...(cache.food ?? []).filter((f) => f.eaten_on !== date), ...r.entries]
+      })
+      return { entries: foodOn(view().food ?? [], date), error: other(error) }
+    },
+    async allFood() {
+      const { entries, error } = await cloud.allFood()
+      if (error) return { entries, error }
+      const all: Cache = { sets: [], food: entries }
+      outbox().forEach((e) => apply(all, e))
+      return { entries: all.food ?? [], error: null }
+    },
+    saveFood: async (entry) => enqueue(`food:${entry.id}`, { op: 'food', id: entry.id, entry }),
+    deleteFood: async (id) => enqueue(`food:${id}`, { op: 'food', id, entry: null }),
+    async loadCalorieGoal() {
+      const error = await load(() => cloud.loadCalorieGoal(), (r) => { cache.calorieGoal = r.goal })
+      return { goal: view().calorieGoal ?? null, error: other(error) }
+    },
+    saveCalorieGoal: async (goal) => enqueue('calorieGoal', { op: 'calorieGoal', goal }),
   }
 }
 

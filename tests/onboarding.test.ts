@@ -15,8 +15,8 @@ describe('account setup', () => {
 describe('app tour', () => {
   beforeEach(() => localStorage.clear())
 
-  it('covers home, plan, workout, and profile', () => {
-    expect(TOUR_STEPS.map((s) => s.tab)).toEqual(['home', 'plan', 'workout', 'profile'])
+  it('covers home, plan, workout, food, and profile', () => {
+    expect(TOUR_STEPS.map((s) => s.tab)).toEqual(['home', 'plan', 'workout', 'food', 'profile'])
   })
 
   it('is remembered per account', () => {

@@ -1,5 +1,6 @@
 import { EXERCISE_BY_CODE } from '../muscles'
 import { todayISO, type Overrides, type WeekPlan } from '../plan'
+import type { FoodEntry } from '../food/food'
 import type { BodyWeight } from './bodyWeight'
 import { effectiveLoad, type LoggedSet } from './load'
 import type { Targets } from './targets'
@@ -16,6 +17,8 @@ export type DataExport = {
   plan_overrides: Overrides
   workout_sets: LoggedSet[]
   body_weights: BodyWeight[]
+  food_entries: FoodEntry[]
+  calorie_goal: number | null
 }
 
 /** Everything the user has stored, read through the same store the app uses (so RLS applies). */
@@ -23,10 +26,11 @@ export async function collectExport(
   store: WorkoutStore,
   extra: { account: DataExport['account']; profile: DataExport['profile'] },
 ): Promise<{ data: DataExport | null; error: string | null }> {
-  const [plan, targets, overrides, sets, weights] = await Promise.all([
+  const [plan, targets, overrides, sets, weights, food, goal] = await Promise.all([
     store.loadPlan(), store.loadTargets(), store.loadOverrides(), store.allSets(), store.loadBodyWeights(),
+    store.allFood(), store.loadCalorieGoal(),
   ])
-  const error = plan.error ?? targets.error ?? overrides.error ?? sets.error ?? weights.error
+  const error = plan.error ?? targets.error ?? overrides.error ?? sets.error ?? weights.error ?? food.error ?? goal.error
   if (error) return { data: null, error }
   return {
     data: {
@@ -39,6 +43,8 @@ export async function collectExport(
       plan_overrides: overrides.overrides,
       workout_sets: sets.sets,
       body_weights: weights.rows,
+      food_entries: food.entries,
+      calorie_goal: goal.goal,
     },
     error: null,
   }

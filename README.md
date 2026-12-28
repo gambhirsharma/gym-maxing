@@ -20,6 +20,7 @@ It's built for people who walk into a gym full of machines and don't know what t
 - 📝 **Workout log.** Log sets, reps and weight per exercise. After the first set, a row of weight chips is centred on the last weight you used (e.g. 30 kg → 20…50 kg), pre-filled with the last reps, so repeating a set is one tap. Hit 10+ reps on every set last time and it suggests one step heavier. Each exercise shows its last 5 sessions.
 - ⚖️ **Weight counted per machine.** Every exercise has a `load_type`: pin stack, plates per side (+ bar), dumbbell per hand, bodyweight (+ added) or assisted (counterweight).
 - 💪 **Workout mode.** Start the day's workout, tap through its machines and count reps. Sets save as you count, and a progress bar shows how much of the plan is done (each machine has its own sets × reps target, 3 × 10 to start with). Remove a machine from today only, then undo. End workout marks the session done and optionally logs body weight for that date.
+- 📸 **Food log with AI estimates.** In the Food tab, take a photo of a meal or describe it, and Amazon Bedrock estimates calories, protein, carbs and fat. Check and correct the numbers before saving, or enter a meal by hand. Set a daily calorie goal to see what's left. Photos aren't stored. See [AI food estimates](#ai-food-estimates).
 - 💾 **Saved plans and logs.** Signed in, your plan and log are stored in your account (Postgres with row level security). Signed out, they stay in this browser.
 - 📶 **Works through a bad signal.** Every set, plan edit and target is saved on the device first and uploaded when the connection returns, even if the page was closed in between.
 - 🤖 **AI assistant (MCP).** Connect Claude or any MCP client, then say what you did ("chest press 3×10 at 40") or hand it your routine as a Markdown/text file, and it's stored as structured sets and a weekly plan. See [Connect your AI assistant](#connect-your-ai-assistant).
@@ -27,7 +28,6 @@ It's built for people who walk into a gym full of machines and don't know what t
 
 **Planned** (see the [Roadmap](#roadmap))
 
-- 📸 Calorie and protein estimates from a meal photo
 - 🔍 Snap a gym machine to identify it and see its muscles on the body
 - ⌚ Import health data (Apple Health export, wearables) for sleep, HRV and resting heart rate
 - 🟢 Per-muscle recovery shown on the 3D body
@@ -41,7 +41,7 @@ It's built for people who walk into a gym full of machines and don't know what t
 | 3D | three.js, @react-three/fiber, @react-three/drei |
 | 3D model | BodyParts3D meshes, simplified and grouped by muscle region (`scripts/build_model.py`) |
 | Hosting (planned) | AWS Amplify |
-| AI (planned) | Amazon Bedrock (vision model for meal and machine photos) |
+| AI | Amazon Bedrock (Claude Haiku 5.5 by default, for meal photos) |
 
 ## Getting started
 
@@ -76,6 +76,26 @@ The `/api` server (`server/`) holds the MCP endpoint. Deployed, Amplify routes `
 AMPLIFY_BACKEND_URL=http://localhost:3001 pnpm dev:api   # http://127.0.0.1:8787/api, proxied by `pnpm dev` at /api
 ```
 
+### AI food estimates
+
+`POST /api/food/estimate` sends the photo or description to Amazon Bedrock. It needs a signed-in user, and each account gets 40 estimates per 24 hours. Without Bedrock access, the rest of the Food tab still works and meals can be entered by hand.
+
+Locally, run the API with AWS credentials that allow `bedrock:InvokeModel`:
+
+```bash
+AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
+  BEDROCK_REGION=eu-central-1 pnpm dev:api
+```
+
+Deployed, connect Bedrock to the app once per environment: `aws amplifygen3 integration connect bedrock --name food-ai --env preview`.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `BEDROCK_REGION` | `AWS_REGION` | Region to call; the Amplify integration sets it |
+| `AI_MODEL_ID` | `global.anthropic.claude-haiku-5-5` | Any Bedrock model with image input and tool use. The `global.` profile can process photos in any Region; use `eu.anthropic.claude-haiku-5-5` to keep them in the EU |
+| `FOOD_DAILY_LIMIT` | `40` | Estimates per account per 24 hours |
+| `GYM_API_URL` | the backend URL | Build-time, iPhone app only: the web app's URL, when `/api` is not on the backend's host |
+
 ### Test on your phone with Tailscale
 
 With `aws amplifygen3 local run` (and optionally `dev:api`) running, and Tailscale on both devices:
@@ -92,7 +112,7 @@ Open the HTTPS URL, not `http://<ip>:5173`: logging sets and creating tokens nee
 
 The native app is the same React UI in a Capacitor shell. This Linux machine can generate and sync the Xcode project; installing on a simulator or iPhone needs a Mac with Xcode.
 
-The iPhone app asks you to sign in or create an account before anything else. The first login sets up your name and training goal, then a short tour of Home, Plan, Workout, and Profile. After that, only that signed-in account can use the app. The website stays usable without an account.
+The iPhone app asks you to sign in or create an account before anything else. The first login sets up your name and training goal, then a short tour of Home, Plan, Workout, Food, and Profile. After that, only that signed-in account can use the app. The website stays usable without an account.
 
 Keep the local backend running, and keep Tailscale Serve pointing at the Vite server (`pnpm dev` on 5173, or `pnpm phone` on 4173). The iPhone must be on the same tailnet.
 
@@ -113,7 +133,7 @@ Pick your iPhone in Xcode and press Run. Trust the developer certificate on the 
 The bundled app is served from `https://localhost` inside the WebView, so sign-in uses token mode against the Tailscale backend. Later, point it at production:
 
 ```bash
-GYM_BACKEND_URL=https://your-production-host GYM_BACKEND_KEY=hpk_… pnpm ios
+GYM_BACKEND_URL=https://your-production-host GYM_BACKEND_KEY=hpk_… GYM_API_URL=https://your-app-host pnpm ios
 ```
 
 Add that production origin, and `https://localhost`, to `trustedOrigins` in `amplify.jsonc` before you ship.
@@ -187,7 +207,8 @@ Prompts: `import_routine` (routine text → weekly plan, with a confirmation ste
 │   ├── plan.ts             # Weekly plan, per-date overrides, date helpers
 │   ├── log/                # Workout logging: load types, storage (cloud/local, offline queue), date strip, set logger, export
 │   ├── workout/            # Workout mode: machine list, rep counter with autosave, progress, end session
-├── server/                 # /api server: MCP endpoint (index.ts), tools (tools.ts), user-scoped data (data.ts)
+│   ├── food/               # Food tab: meal log, calorie goal, AI estimate client
+├── server/                 # /api server: routes (index.ts), meal estimates (food.ts), MCP tools (tools.ts), user-scoped data (data.ts)
 ├── examples/routine.md     # Sample routine to import through an AI assistant
 │   ├── native.ts           # Capacitor status bar, haptics, keep-awake
 │   ├── main.tsx            # React entry point
@@ -253,7 +274,7 @@ python scripts/build_model.py <cache_dir> public/model/body.glb
 - [x] User accounts and per-user cloud storage for plans and workout logs
 - [x] Workout logging (sets, reps, weight)
 - [x] Log workouts and import routines from an AI assistant (MCP server)
-- [ ] Meal photo → calories and macros (Amazon Bedrock), with manual correction
+- [x] Meal photo → calories and macros (Amazon Bedrock), with manual correction
 - [ ] Machine photo → exercise identification and muscle map
 - [ ] Apple Health export upload, plus one wearable integration
 - [ ] Muscle recovery model and readiness view on the 3D body

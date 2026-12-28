@@ -1,11 +1,12 @@
-import { Barbell, CalendarBlank, House, User } from '@phosphor-icons/react'
+import { Barbell, CalendarBlank, ForkKnife, House, User } from '@phosphor-icons/react'
 
-export type TabId = 'home' | 'plan' | 'workout' | 'profile'
+export type TabId = 'home' | 'plan' | 'workout' | 'food' | 'profile'
 
 const TABS: { id: TabId; label: string; icon: typeof House }[] = [
   { id: 'home', label: 'Home', icon: House },
   { id: 'plan', label: 'Plan', icon: CalendarBlank },
   { id: 'workout', label: 'Workout', icon: Barbell },
+  { id: 'food', label: 'Food', icon: ForkKnife },
   { id: 'profile', label: 'Profile', icon: User },
 ]
 

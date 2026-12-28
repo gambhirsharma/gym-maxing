@@ -1,12 +1,14 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { UserData, resolveToken } from './data'
+import { UserData, resolveToken, takeEstimate, userFromJwt } from './data'
+import { FoodError, estimateMeal, parseMeal } from './food'
 import { createMcpServer } from './tools'
 
 /**
  * GymMaxing API, served under /api next to the static app (adapter-nodejs `--route /api`).
  *
  *   GET  /api/health  liveness check
+ *   POST /api/food/estimate  meal photo or description to calories; `Authorization: Bearer <the user's session JWT>`
  *   POST /api/mcp     MCP over Streamable HTTP, stateless; `Authorization: Bearer gmx_…` (a token from Account → AI assistants)
  */
 
@@ -69,10 +71,43 @@ async function handleMcp(req: IncomingMessage, res: ServerResponse) {
   await transport.handleRequest(req, res, body)
 }
 
+/** The bundled iPhone app calls this server from its own origin. */
+const NATIVE_ORIGINS = new Set(['https://localhost', 'capacitor://localhost'])
+
+const DAILY_ESTIMATES = Number(process.env.FOOD_DAILY_LIMIT) || 40
+
+async function handleEstimate(req: IncomingMessage, res: ServerResponse) {
+  const { origin } = req.headers
+  if (origin && NATIVE_ORIGINS.has(origin)) {
+    res.setHeader('access-control-allow-origin', origin)
+    res.setHeader('vary', 'Origin')
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type' })
+      return res.end()
+    }
+  }
+  if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' }, { allow: 'POST' })
+  try {
+    const token = bearer(req)
+    const userId = token ? await userFromJwt(token) : null
+    if (!userId) throw new FoodError(401, 'You’ve been signed out. Sign in again to use AI estimates.')
+    const meal = parseMeal(await readJson(req))
+    if (!(await takeEstimate(userId, DAILY_ESTIMATES))) {
+      throw new FoodError(429, 'You’ve reached today’s limit for AI estimates. You can still enter meals by hand.')
+    }
+    return send(res, 200, await estimateMeal(meal))
+  } catch (err) {
+    const status = (err as { status?: number }).status ?? 500
+    if (status === 500) console.error('[food]', err)
+    return send(res, status, { error: status === 500 ? 'Something went wrong. Please try again.' : (err as Error).message })
+  }
+}
+
 const app = createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', 'http://localhost').pathname.replace(/\/+$/, '')
   try {
     if (path === '/api/health') return send(res, 200, { ok: true })
+    if (path === '/api/food/estimate') return await handleEstimate(req, res)
     if (path === '/api/mcp') return await handleMcp(req, res)
     return send(res, 404, { error: 'Not found' })
   } catch (err) {
