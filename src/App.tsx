@@ -642,7 +642,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
         </button>
         <button className="pill" onClick={() => route.go('fuel')}>
           <ForkKnife className="icon" size={16} aria-hidden />
-          Fuel · eat before the gym
+          Fuel · meals and calories
         </button>
 
         <div className="hero">
@@ -824,6 +824,9 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           onSchedule={writeSchedule}
           store={store}
           userId={userId}
+          signedIn={Boolean(userId)}
+          onSignIn={signIn}
+          sets={daySets}
           onClose={() => route.go('home')}
         />
       )}
@@ -849,8 +852,8 @@ type Route = { tab: TabId; section: SectionId }
 function readRoute(): Route {
   const hash = window.location.hash
   if (hash === '#/workout') return { tab: 'workout', section: 'profile' }
+  if (hash === '#/food' || hash === '#/fuel') return { tab: 'fuel', section: 'profile' }
   if (hash === '#/plan') return { tab: 'plan', section: 'profile' }
-  if (hash === '#/fuel') return { tab: 'fuel', section: 'profile' }
   const account = hash.match(/^#\/account(?:\/([\w-]+))?/)
   if (account) {
     return { tab: 'profile', section: account[1] && isSection(account[1]) ? account[1] : 'profile' }

@@ -47,6 +47,34 @@ export async function resolveToken(token: string): Promise<string | null> {
   return row.user_id
 }
 
+/** The signed-in user behind an app request, or null. The backend checks the JWT; only then is it read. */
+export async function userFromJwt(jwt: string): Promise<string | null> {
+  const url = process.env.AMPLIFY_BACKEND_URL
+  const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
+  if (!url || !key) throw new Error('AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY must be set')
+  const { error, status } = await createClient(url, key, { webTokenProvider: () => jwt }).from('profiles').select('id').limit(1)
+  if (status === 401) return null
+  if (error) throw new Error(`session check failed: ${error.message}`)
+  try {
+    const { sub } = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString('utf8')) as { sub?: unknown }
+    return typeof sub === 'string' && sub ? sub : null
+  } catch {
+    return null
+  }
+}
+
+/** Counts one AI estimate for the user. False when they are over `limit` in the last 24 hours. */
+export async function takeEstimate(userId: string, limit: number): Promise<boolean> {
+  // Recorded before counting, so requests sent at the same time can't all slip under the limit.
+  const { error } = await admin().from('food_estimates').insert({ user_id: userId })
+  fail('record estimate', error)
+  const since = new Date(Date.now() - 86_400_000).toISOString()
+  const { data, error: countError } = await admin()
+    .from('food_estimates').select('id').eq('user_id', userId).gte('created_at', since).limit(limit + 1)
+  fail('count estimates', countError)
+  return (data ?? []).length <= limit
+}
+
 const SET_COLUMNS = 'id, performed_on, exercise_code, set_index, reps, weight_kg, load_type, rpe, source, created_at, duration_min, speed_kmh, calories'
 const toSet = (row: Record<string, unknown>): LoggedSet => {
   const num = (v: unknown) => (v == null ? null : Number(v))

@@ -3,7 +3,10 @@ import { ArrowCounterClockwise, ForkKnife, Moon, Prohibit, X } from '@phosphor-i
 import { loadProfile } from '../account/profile'
 import { DateStrip } from '../log/DateStrip'
 import { latestBodyWeight, normalizeBodyWeight } from '../log/bodyWeight'
+import type { LoggedSet } from '../log/load'
 import { localLatestWeight, type WorkoutStore } from '../log/store'
+import { FoodPage } from '../food/FoodPage'
+import '../food/food.css'
 import { DAYS, DAY_LABEL, dayIdOf, todayISO, type DayId, type Overrides, type WeekPlan } from '../plan'
 import { formatClock, isClock, type Clock } from './clock'
 import {
@@ -21,15 +24,22 @@ type Props = {
   onSchedule: (next: FuelSchedule) => void
   store: WorkoutStore | null
   userId?: string
+  signedIn: boolean
+  onSignIn: () => void
+  sets: LoggedSet[]
   onClose: () => void
   embedded?: boolean
 }
 
-export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, store, userId, onClose, embedded }: Props) {
+export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, store, userId, signedIn, onSignIn, sets, onClose, embedded }: Props) {
   const [weightKg, setWeightKg] = useState<number | null>(null)
   const [sessionMinutes, setSessionMinutes] = useState<number | null>(null)
   const [goal, setGoal] = useState<string | null>(null)
   const [now, setNow] = useState(() => new Date())
+  const [pane, setPane] = useState<'meals' | 'calories'>('meals')
+  const burnedKcal = sets
+    .filter((s) => s.exercise_code.startsWith('G'))
+    .reduce((sum, s) => sum + (s.calories ?? 0), 0)
   const today = todayISO()
   const gymClock = gymTimeOn(schedule, date)
   const weeklyClock = schedule.weekly[dayIdOf(date)]
@@ -86,9 +96,31 @@ export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, 
           )}
         </div>
         <DateStrip date={date} onDate={onDate} plan={plan} overrides={overrides} />
+        <div className="fuel-panes" role="tablist" aria-label="Fuel sections">
+          <button type="button" role="tab" aria-selected={pane === 'meals'} className={pane === 'meals' ? 'active' : ''} onClick={() => setPane('meals')}>
+            Before gym
+          </button>
+          <button type="button" role="tab" aria-selected={pane === 'calories'} className={pane === 'calories' ? 'active' : ''} onClick={() => setPane('calories')}>
+            Calories
+          </button>
+        </div>
       </header>
 
       <div className="fuel-body">
+        {pane === 'calories' ? (
+          <FoodPage
+            embedded
+            nested
+            date={date}
+            onDate={onDate}
+            store={store}
+            signedIn={signedIn}
+            onSignIn={onSignIn}
+            onClose={onClose}
+            burnedKcal={burnedKcal}
+          />
+        ) : (
+        <>
         <section className="fuel-hero">
           <b>{fuel.headline}</b>
           <p>
@@ -187,6 +219,8 @@ export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, 
             })}
           </div>
         </section>
+        </>
+        )}
       </div>
     </div>
   )

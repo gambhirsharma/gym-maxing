@@ -91,6 +91,8 @@ export default defineConfig({
   },
   define: {
     'import.meta.env.AMPLIFY_BACKEND_URL': JSON.stringify(process.env.AMPLIFY_BACKEND_URL ?? ''),
+    // Only the bundled iPhone app needs this, when /api is not on the backend's host.
+    'import.meta.env.GYM_API_URL': JSON.stringify(process.env.GYM_API_URL ?? ''),
     'import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY': JSON.stringify(
       process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? '',
     ),

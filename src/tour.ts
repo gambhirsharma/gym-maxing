@@ -24,8 +24,8 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'fuel',
     tab: 'fuel',
-    title: 'Fuel times meals around the gym',
-    body: 'Keep a usual gym time for each weekday. If one day moves, change only that date — meal times and amounts follow the new start.',
+    title: 'Fuel covers meals and calories',
+    body: 'Set gym times so pre-workout meals land at the right hour. Open Calories to log what you ate, with a photo estimate or by hand, and see treadmill burn for the day.',
   },
   {
     id: 'workout',

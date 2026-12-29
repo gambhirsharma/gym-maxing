@@ -709,7 +709,7 @@ function DataSection({ user, store, profile }: { user: SessionUser; store: Worko
         <div className="row-actions">
           <div>
             <b>Everything (JSON)</b>
-            <small className="muted">Profile, weekly plan, date changes, logged sets and body-weight history. Readable by other apps and AI assistants.</small>
+            <small className="muted">Profile, weekly plan, date changes, logged sets, body-weight history and food log. Readable by other apps and AI assistants.</small>
           </div>
           <button type="button" className="btn ghost" onClick={() => run('json')} disabled={!store || busy !== null}>
             <DownloadSimple className="icon" size={15} aria-hidden />
