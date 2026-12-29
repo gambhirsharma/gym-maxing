@@ -317,6 +317,10 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 
 .steppers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.steppers.cardio { grid-template-columns: 1fr; }
+@media (min-width: 720px) {
+  .steppers.cardio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .stepper { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .stepper-label { font-size: 12px; color: var(--muted); }
 .stepper-row { display: flex; align-items: center; min-width: 0; background: var(--bg); border-radius: var(--pill); padding: 3px; }

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Plus, TrendUp, X } from '@phosphor-icons/react'
 import type { Exercise } from '../muscles'
 import { fromISODate } from '../plan'
+import { CardioLogger } from './CardioLogger'
+import { isCardio } from './cardio'
 import {
   LOAD_INPUT_LABEL, effectiveLoad, formatLoad, groupSessions, kg, nextSetDefaults, pickerRange,
   snapToStep, summarizeSession, type LoggedSet, type NewSet,
@@ -23,6 +25,7 @@ type Props = {
   onTarget: (t: Target) => void
   onAdd: (s: NewSet) => Promise<string | null>
   onDelete: (id: string) => Promise<string | null>
+  onUpdate?: (id: string, patch: { reps: number; weight_kg: number | null; duration_min: number; speed_kmh: number; calories: number | null }) => Promise<string | null>
 }
 
 /**
@@ -30,7 +33,19 @@ type Props = {
  * centred on the last weight used, with that weight and its reps pre-selected, so one tap on
  * "Log set" repeats the last set.
  */
-export function ExerciseLogger({ ex, date, store, sets, target, onTarget, onAdd, onDelete }: Props) {
+export function ExerciseLogger(props: Props) {
+  if (isCardio(props.ex)) {
+    return (
+      <CardioLogger
+        ex={props.ex} date={props.date} store={props.store} sets={props.sets} target={props.target} onTarget={props.onTarget}
+        onAdd={props.onAdd} onDelete={props.onDelete} onUpdate={props.onUpdate}
+      />
+    )
+  }
+  return <StrengthLogger {...props} />
+}
+
+function StrengthLogger({ ex, date, store, sets, target, onTarget, onAdd, onDelete }: Props) {
   const [past, setPast] = useState<LoggedSet[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

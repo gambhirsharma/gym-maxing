@@ -8,7 +8,7 @@ import type { UserData } from './data'
 
 export const SERVER_INSTRUCTIONS = `GymMaxing is the user's gym training app: a weekly plan (Mon–Sun), per-date changes to it, and a log of sets (reps × weight).
 
-Exercises are identified by catalog codes like "A01" (A chest, B back, C shoulders, D arms, E legs, F core). Never invent a code:
+Exercises are identified by catalog codes like "A01" (A chest, B back, C shoulders, D arms, E legs, F core, G cardio). Never invent a code:
 call list_exercises (whole catalog, best for a routine with many exercises) or search_exercises first. When a name could match
 more than one exercise, or matches none, ask the user instead of guessing. Exercises not in the catalog can't be stored; tell the user which ones were skipped.
 
@@ -18,6 +18,7 @@ How weight_kg is read depends on the exercise's load_type:
 - dumbbell_each: one dumbbell
 - bodyweight: added weight, 0 for none
 - assisted: the counterweight (assistance)
+Treadmill (G01) is logged with duration_min, speed_kmh and calories. Pace and distance come from time and speed. Older treadmill rows stored minutes in reps.
 Convert pounds to kg (1 lb = 0.4536 kg) before logging.
 
 Dates are YYYY-MM-DD in the user's local calendar. Always pass "date" explicitly (today's date if the user means today); the server's clock is UTC.
@@ -28,7 +29,7 @@ and weights, offer to log them with log_sets. Before overwriting, call get_week 
 
 const code = z
   .string()
-  .regex(/^[A-Fa-f]\d{2}$/, 'An exercise code like "A01"')
+  .regex(/^[A-Ga-g]\d{2}$/, 'An exercise code like "A01"')
   .transform((c) => c.toUpperCase())
 const isoDate = z.string().refine(isISODate, 'A date as YYYY-MM-DD')
 const exerciseList = z.array(code).max(40)
@@ -226,16 +227,19 @@ export function createMcpServer(user: UserData) {
     {
       title: 'Log sets',
       description:
-        'Record sets the user did, e.g. "chest press 3×10 at 40 kg" is three entries {exercise_code:"A01", reps:10, weight_kg:40}. One entry per set, in the order done. weight_kg follows the exercise\'s load_type (see server instructions); use 0 for bodyweight only. Sets are added after any already logged that day.',
+        'Record sets the user did, e.g. "chest press 3×10 at 40 kg" is three entries {exercise_code:"A01", reps:10, weight_kg:40}. One entry per set, in the order done. weight_kg follows the exercise\'s load_type (see server instructions); use 0 for bodyweight only. For the treadmill (G01) send duration_min, speed_kmh and calories instead of reps and weight. Sets are added after any already logged that day.',
       inputSchema: {
         date: isoDate.describe('The day the sets were done, YYYY-MM-DD'),
         sets: z
           .array(
             z.object({
               exercise_code: code,
-              reps: z.number().int().min(0).max(200),
+              reps: z.number().int().min(0).max(200).optional(),
               weight_kg: z.number().min(0).max(1000).nullable().default(0),
               rpe: z.number().min(1).max(10).optional(),
+              duration_min: z.number().min(0).max(300).optional(),
+              speed_kmh: z.number().min(0).max(30).optional(),
+              calories: z.number().int().min(0).max(5000).optional(),
             }),
           )
           .min(1)
@@ -245,7 +249,27 @@ export function createMcpServer(user: UserData) {
     async ({ date, sets }) => {
       const bad = unknownCodes(sets.map((s) => s.exercise_code))
       if (bad.length) return problem(`Unknown exercise codes: ${[...new Set(bad)].join(', ')}. Nothing was logged.`)
-      const saved = await user.addSets(date, sets.map((s) => ({ ...s, weight_kg: s.weight_kg == null ? 0 : Math.round(s.weight_kg * 100) / 100 })), 'mcp')
+      const normalized = []
+      for (const s of sets) {
+        const ex = EXERCISE_BY_CODE.get(s.exercise_code)
+        const cardio = ex?.group === 'cardio' || s.exercise_code.startsWith('G')
+        if (cardio) {
+          const duration = s.duration_min ?? s.reps
+          if (duration == null || duration <= 0) return problem(`Treadmill sets need duration_min (or minutes in reps). Nothing was logged.`)
+          normalized.push({
+            ...s,
+            reps: Math.round(duration),
+            weight_kg: 0,
+            duration_min: duration,
+            speed_kmh: s.speed_kmh ?? null,
+            calories: s.calories ?? null,
+          })
+        } else {
+          if (s.reps == null) return problem(`Strength sets need reps. Nothing was logged.`)
+          normalized.push({ ...s, reps: s.reps, weight_kg: s.weight_kg == null ? 0 : Math.round(s.weight_kg * 100) / 100 })
+        }
+      }
+      const saved = await user.addSets(date, normalized, 'mcp')
       const byExercise = groupBy(saved, (s) => s.exercise_code)
       return json({
         logged: saved.length,
@@ -307,7 +331,7 @@ export function createMcpServer(user: UserData) {
               code: c,
               name: ex?.name_en,
               summary: ex ? summarizeSession(ex, l) : undefined,
-              sets: l.map((s) => ({ id: s.id, set: s.set_index, reps: s.reps, weight_kg: s.weight_kg, rpe: s.rpe })),
+              sets: l.map((s) => ({ id: s.id, set: s.set_index, reps: s.reps, weight_kg: s.weight_kg, duration_min: s.duration_min, speed_kmh: s.speed_kmh, calories: s.calories, rpe: s.rpe })),
             }
           }),
         })),

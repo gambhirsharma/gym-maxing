@@ -51,12 +51,12 @@ const csvCell = (v: unknown) => {
 
 /** The workout log as a spreadsheet: one row per set, with exercise names and the effective load. */
 export function setsToCsv(sets: LoggedSet[]): string {
-  const header = ['date', 'exercise_code', 'exercise', 'set', 'reps', 'weight_kg', 'load_type', 'effective_load_kg', 'rpe', 'source', 'logged_at']
+  const header = ['date', 'exercise_code', 'exercise', 'set', 'reps', 'weight_kg', 'load_type', 'effective_load_kg', 'duration_min', 'speed_kmh', 'calories', 'rpe', 'source', 'logged_at']
   const rows = sets.map((s) => {
     const ex = EXERCISE_BY_CODE.get(s.exercise_code)
     return [
       s.performed_on, s.exercise_code, ex?.name_en ?? '', s.set_index, s.reps, s.weight_kg, s.load_type,
-      ex ? effectiveLoad(ex, s.weight_kg) : '', s.rpe, s.source, s.created_at,
+      ex ? effectiveLoad(ex, s.weight_kg) : '', s.duration_min, s.speed_kmh, s.calories, s.rpe, s.source, s.created_at,
     ]
   })
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'

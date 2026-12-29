@@ -1,4 +1,5 @@
 import type { Exercise, LoadType } from '../muscles'
+import { formatCardio, isCardio, summarizeCardio } from './cardio'
 import { DEFAULT_TARGET } from './targets'
 
 /** One row of public.workout_sets. `weight_kg` is the number the user entered, read per `load_type`. */
@@ -13,11 +14,17 @@ export type LoggedSet = {
   rpe: number | null
   source: 'app' | 'mcp' | 'import'
   created_at: string
+  /** Cardio: minutes on the machine. Strength sets leave this empty. */
+  duration_min?: number | null
+  /** Cardio: treadmill speed. */
+  speed_kmh?: number | null
+  /** Cardio: calories from the machine or an estimate. */
+  calories?: number | null
 }
 
 /** A set before it is stored: the store fills in id, set_index, created_at. */
 export type NewSet = Pick<LoggedSet, 'performed_on' | 'exercise_code' | 'reps' | 'weight_kg'> &
-  Partial<Pick<LoggedSet, 'rpe' | 'source' | 'set_index'>>
+  Partial<Pick<LoggedSet, 'rpe' | 'source' | 'set_index' | 'duration_min' | 'speed_kmh' | 'calories'>>
 
 /** Label for the weight input, by how the machine counts weight. */
 export const LOAD_INPUT_LABEL: Record<LoadType, string> = {
@@ -100,7 +107,8 @@ export function groupSessions(sets: LoggedSet[]): { date: string; sets: LoggedSe
 }
 
 /** A session as one line, e.g. "3 × 10 @ 30 kg" or "10, 9, 8 @ 30 kg". */
-export function summarizeSession(ex: Pick<Exercise, 'load_type' | 'bar_kg'>, sets: LoggedSet[]): string {
+export function summarizeSession(ex: Pick<Exercise, 'load_type' | 'bar_kg' | 'group' | 'equipment' | 'code'>, sets: LoggedSet[]): string {
+  if (isCardio(ex)) return summarizeCardio(sets)
   const byWeight = new Map<number, (number | null)[]>()
   for (const s of sets) {
     const w = s.weight_kg ?? 0

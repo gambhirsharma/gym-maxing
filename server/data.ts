@@ -47,16 +47,33 @@ export async function resolveToken(token: string): Promise<string | null> {
   return row.user_id
 }
 
-const SET_COLUMNS = 'id, performed_on, exercise_code, set_index, reps, weight_kg, load_type, rpe, source, created_at'
+const SET_COLUMNS = 'id, performed_on, exercise_code, set_index, reps, weight_kg, load_type, rpe, source, created_at, duration_min, speed_kmh, calories'
 const toSet = (row: Record<string, unknown>): LoggedSet => {
   const num = (v: unknown) => (v == null ? null : Number(v))
-  return { ...(row as LoggedSet), reps: num(row.reps), weight_kg: num(row.weight_kg), rpe: num(row.rpe), set_index: Number(row.set_index) }
+  return {
+    ...(row as LoggedSet),
+    reps: num(row.reps),
+    weight_kg: num(row.weight_kg),
+    rpe: num(row.rpe),
+    set_index: Number(row.set_index),
+    duration_min: num(row.duration_min),
+    speed_kmh: num(row.speed_kmh),
+    calories: num(row.calories),
+  }
 }
 const fail = (what: string, error: { message?: string } | null) => {
   if (error) throw new Error(`${what}: ${error.message ?? 'backend error'}`)
 }
 
-export type NewServerSet = { exercise_code: string; reps: number; weight_kg: number | null; rpe?: number | null }
+export type NewServerSet = {
+  exercise_code: string
+  reps: number
+  weight_kg: number | null
+  rpe?: number | null
+  duration_min?: number | null
+  speed_kmh?: number | null
+  calories?: number | null
+}
 
 /** One user's plan and log. Every query is pinned to `userId`. */
 export class UserData {
@@ -142,6 +159,9 @@ export class UserData {
         weight_kg: s.weight_kg ?? 0,
         load_type: ex.load_type,
         rpe: s.rpe ?? null,
+        duration_min: s.duration_min ?? null,
+        speed_kmh: s.speed_kmh ?? null,
+        calories: s.calories ?? null,
         source,
       }
     })

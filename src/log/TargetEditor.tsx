@@ -3,8 +3,8 @@ import { CaretDown, Target as TargetIcon } from '@phosphor-icons/react'
 import { Stepper } from './Stepper'
 import { TARGET_MAX, type Target } from './targets'
 
-/** "Target 3 × 10", which opens to change it. Changes save straight away. */
-export function TargetEditor({ target, onChange }: { target: Target; onChange: (t: Target) => void }) {
+/** "Target 3 × 10", which opens to change it. Changes save straight away. Cardio uses minutes. */
+export function TargetEditor({ target, onChange, cardio }: { target: Target; onChange: (t: Target) => void; cardio?: boolean }) {
   const [open, setOpen] = useState(false)
   const set = (key: keyof Target, n: number | null) => {
     if (n == null) return // an empty box while typing
@@ -24,14 +24,18 @@ export function TargetEditor({ target, onChange }: { target: Target; onChange: (
   return (
     <div className="target">
       <button className="pill" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <TargetIcon size={15} aria-hidden /> Target {target.sets} × {target.reps}
+        <TargetIcon size={15} aria-hidden /> Target {cardio ? `${target.reps} min` : `${target.sets} × ${target.reps}`}
         <CaretDown className="target-caret" size={13} aria-hidden />
       </button>
       {open && (
         <>
           <div className="steppers">
-            {stepper('sets', 'Target sets')}
-            {stepper('reps', 'Target reps')}
+            {cardio ? stepper('reps', 'Target minutes') : (
+              <>
+                {stepper('sets', 'Target sets')}
+                {stepper('reps', 'Target reps')}
+              </>
+            )}
           </div>
           <small className="muted">Used every day this machine is in your plan.</small>
         </>
