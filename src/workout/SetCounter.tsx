@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, CloudCheck, DeviceMobile, Minus, Plus, TrendUp, WarningCircle, X } from '@phosphor-icons/react'
 import type { Exercise } from '../muscles'
+import { CardioLogger } from '../log/CardioLogger'
+import { isCardio } from '../log/cardio'
 import {
   LOAD_INPUT_LABEL, effectiveLoad, formatLoad, groupSessions, kg, nextSetDefaults, snapToStep,
   summarizeSession, type LoggedSet, type NewSet,
 } from '../log/load'
 import { useSync } from '../log/offline'
-import { SET_GONE, type WorkoutStore } from '../log/store'
+import { SET_GONE, type SetPatch, type WorkoutStore } from '../log/store'
 import { Stepper } from '../log/Stepper'
 import { TargetEditor } from '../log/TargetEditor'
 import type { Target } from '../log/targets'
@@ -26,12 +28,12 @@ const emptySlot = (weight: number | null): Slot => ({ id: null, reps: 0, weight,
 
 export type SetActions = {
   add: (s: NewSet) => Promise<{ set: LoggedSet | null; error: string | null }>
-  update: (id: string, patch: { reps: number; weight_kg: number | null }) => Promise<string | null>
+  update: (id: string, patch: SetPatch) => Promise<string | null>
   remove: (id: string) => Promise<string | null>
 }
 
 /** Counts reps for one machine. Every change saves by itself; there is no save button. */
-export function SetCounter({ ex, date, store, sets, target, onTarget, actions, onNext }: {
+type CounterProps = {
   ex: Exercise
   date: string
   store: WorkoutStore
@@ -42,7 +44,36 @@ export function SetCounter({ ex, date, store, sets, target, onTarget, actions, o
   actions: SetActions
   /** Goes to the next unfinished machine; null when this is the last one. */
   onNext: (() => void) | null
-}) {
+}
+
+export function SetCounter(props: CounterProps) {
+  if (isCardio(props.ex)) {
+    return (
+      <div className="counter">
+        <CardioLogger
+          ex={props.ex}
+          date={props.date}
+          store={props.store}
+          sets={props.sets}
+          target={props.target}
+          onTarget={props.onTarget}
+          onAdd={async (s) => (await props.actions.add(s)).error}
+          onDelete={props.actions.remove}
+          onUpdate={props.actions.update}
+          autosave
+        />
+        {props.onNext && props.sets.some((s) => (s.duration_min ?? s.reps ?? 0) > 0) && (
+          <div className="counter-actions">
+            <button className="btn-log" onClick={props.onNext}>Next machine <ArrowRight size={16} aria-hidden /></button>
+          </div>
+        )}
+      </div>
+    )
+  }
+  return <StrengthSetCounter {...props} />
+}
+
+function StrengthSetCounter({ ex, date, store, sets, target, onTarget, actions, onNext }: CounterProps) {
   const [past, setPast] = useState<LoggedSet[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')

@@ -17,6 +17,7 @@ import { DayExtras } from './log/DayExtras'
 import { DateStrip } from './log/DateStrip'
 import { ExerciseLogger } from './log/ExerciseLogger'
 import type { LoggedSet, NewSet } from './log/load'
+import { targetLabel } from './log/cardio'
 import { targetFor, type Target, type Targets } from './log/targets'
 import { offlineStore, useSync, waitingChanges } from './log/offline'
 import { SyncBanner } from './log/SyncBanner'
@@ -734,7 +735,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
                   <span>
                     <b>{ex.name_en}</b>
                     <small className="muted">
-                      {planned ? `${targetFor(targets, code).sets} × ${targetFor(targets, code).reps} · ${ex.name_it}` : 'Logged, not in the plan'}
+                      {planned ? `${targetLabel(ex, targetFor(targets, code))} · ${ex.name_it}` : 'Logged, not in the plan'}
                     </small>
                     <small>
                       <span className="p">{ex.primary.join(', ')}</span>
@@ -764,7 +765,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
                   </button>
                 )}
                 {open && store && (
-                  <ExerciseLogger ex={ex} date={date} store={store} sets={logged} target={targetFor(targets, code)} onTarget={(t) => setTarget(code, t)} onAdd={addSet} onDelete={deleteSet} />
+                  <ExerciseLogger ex={ex} date={date} store={store} sets={logged} target={targetFor(targets, code)} onTarget={(t) => setTarget(code, t)} onAdd={addSet} onDelete={deleteSet} onUpdate={updateSet} />
                 )}
               </li>
             )

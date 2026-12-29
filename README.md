@@ -21,6 +21,7 @@ It's built for people who walk into a gym full of machines and don't know what t
 - ⚖️ **Weight counted per machine.** Every exercise has a `load_type`: pin stack, plates per side (+ bar), dumbbell per hand, bodyweight (+ added) or assisted (counterweight).
 - 💪 **Workout mode.** Start the day's workout, tap through its machines and count reps. Sets save as you count, and a progress bar shows how much of the plan is done (each machine has its own sets × reps target, 3 × 10 to start with). Remove a machine from today only, then undo. End workout marks the session done and optionally logs body weight for that date.
 - 🍽️ **Pre-gym fuel.** Set your usual gym times for the week, then change one date when the day slips. The app times meals before that start and scales carbs and protein to your body weight so you arrive fed, not stuffed.
+- 🏃 **Treadmill.** Cardio is logged as time, speed and calories. Pace and distance are shown from time and speed. Apply `migrations/20261229100000_treadmill_metrics.sql` so those fields can be stored.
 - 💾 **Saved plans and logs.** Signed in, your plan and log are stored in your account (Postgres with row level security). Signed out, they stay in this browser.
 - 📶 **Works through a bad signal.** Every set, plan edit and target is saved on the device first and uploaded when the connection returns, even if the page was closed in between.
 - 🤖 **AI assistant (MCP).** Connect Claude or any MCP client, then say what you did ("chest press 3×10 at 40") or hand it your routine as a Markdown/text file, and it's stored as structured sets and a weekly plan. See [Connect your AI assistant](#connect-your-ai-assistant).
@@ -252,7 +253,7 @@ python scripts/build_model.py <cache_dir> public/model/body.glb
 
 - [ ] Deploy on AWS Amplify with a public URL
 - [x] User accounts and per-user cloud storage for plans and workout logs
-- [x] Workout logging (sets, reps, weight)
+- [x] Workout logging (sets, reps, weight; treadmill time, speed and calories)
 - [x] Log workouts and import routines from an AI assistant (MCP server)
 - [ ] Meal photo → calories and macros (Amazon Bedrock), with manual correction
 - [ ] Machine photo → exercise identification and muscle map

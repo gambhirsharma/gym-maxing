@@ -9,6 +9,7 @@ import { localLatestWeight, type WorkoutStore } from '../log/store'
 import { SyncBanner } from '../log/SyncBanner'
 import { EXERCISE_BY_CODE, REGION_LABEL, type RegionId } from '../muscles'
 import { todayISO, type DayPlan, type Overrides, type WeekPlan } from '../plan'
+import { targetLabel } from '../log/cardio'
 import { targetFor, type Target, type Targets } from '../log/targets'
 import type { Progress } from './progress'
 import { BodyWeightStep, ConfirmEnd, ConfirmRemove } from './SessionSheets'
@@ -224,7 +225,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
                         <small className="muted">{ex.name_it !== ex.name_en ? `${ex.name_it} · ` : ''}{ex.primary.join(', ')}</small>
                         <span className="set-dots" aria-label={`${count} of ${target.sets} sets done`} role="img">
                           {Array.from({ length: target.sets }, (_, i) => <i key={i} className={i < count ? 'on' : ''} />)}
-                          <small aria-hidden>{target.sets} × {target.reps}</small>
+                          <small aria-hidden>{targetLabel(ex, target)}</small>
                         </span>
                       </span>
                       <CaretDown className="icon machine-caret" size={18} aria-hidden />

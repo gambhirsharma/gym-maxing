@@ -991,7 +991,7 @@
       ],
       "load_type": "bodyweight",
       "step_kg": 1,
-      "note": "Log minutes as reps if you want a record of the session."
+      "note": "Log time, speed and calories. Pace and distance are shown from those."
     }
   ]
 }

@@ -11,11 +11,11 @@ export type Progress = {
   percent: number
 }
 
-export function planProgress(exercises: string[], sets: Pick<LoggedSet, 'exercise_code' | 'reps'>[], targets: Targets): Progress {
+export function planProgress(exercises: string[], sets: Pick<LoggedSet, 'exercise_code' | 'reps' | 'duration_min'>[], targets: Targets): Progress {
   const counts = new Map<string, number>(exercises.map((c) => [c, 0]))
   for (const s of sets) {
     const n = counts.get(s.exercise_code)
-    if (n != null && (s.reps ?? 0) > 0) counts.set(s.exercise_code, n + 1)
+    if (n != null && ((s.reps ?? 0) > 0 || (s.duration_min ?? 0) > 0)) counts.set(s.exercise_code, n + 1)
   }
   let doneSets = 0
   let totalSets = 0

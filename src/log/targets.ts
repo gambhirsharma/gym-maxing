@@ -11,7 +11,10 @@ export const EXTRA_TARGETS: Record<string, Target> = {
 }
 export const TARGET_MAX: Target = { sets: 10, reps: 100 }
 
-export const targetFor = (targets: Targets, code: string): Target => targets[code] ?? EXTRA_TARGETS[code] ?? DEFAULT_TARGET
+export const targetFor = (targets: Targets, code: string): Target => {
+  const t = targets[code] ?? EXTRA_TARGETS[code] ?? DEFAULT_TARGET
+  return code.startsWith('G') ? { sets: 1, reps: t.reps } : t
+}
 
 const clamp = (n: unknown, max: number) =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(1, Math.round(n))) : null
