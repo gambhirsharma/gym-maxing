@@ -19,8 +19,11 @@ export async function bootNative() {
     /* plugin missing in a web build */
   }
   try {
-    await Keyboard.setResizeMode({ mode: KeyboardResize.Native })
-    await Keyboard.setAccessoryBarVisible({ isVisible: true })
+    // iOS only. Android rejects both, which would skip the listeners below.
+    if (Capacitor.getPlatform() === 'ios') {
+      await Keyboard.setResizeMode({ mode: KeyboardResize.Native })
+      await Keyboard.setAccessoryBarVisible({ isVisible: true })
+    }
     const setKeyboardOpen = (open: boolean) => {
       document.documentElement.classList.toggle('keyboard-open', open)
       if (open) revealFocusedField()
@@ -36,12 +39,31 @@ export async function bootNative() {
   }
   App.addListener('backButton', ({ canGoBack }) => {
     if (canGoBack) window.history.back()
+    else androidBack()
   })
   try {
     await SplashScreen.hide()
   } catch {
     /* optional */
   }
+}
+
+/**
+ * Tabs replace the history entry instead of adding one, so the WebView never has
+ * anywhere to go back to. Close the open sheet first, then return to Home, then
+ * leave the app in the background like other Android apps.
+ */
+function androidBack() {
+  const sheet = document.querySelector('.session-sheet')
+  if (!sheet && !window.location.hash) {
+    void App.minimizeApp()
+    return
+  }
+  // Sheets, the workout and the account page all close on Escape.
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  if (sheet || !window.location.hash) return
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
 function revealFocusedField() {

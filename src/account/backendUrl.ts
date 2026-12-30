@@ -1,4 +1,4 @@
-/** True for the iOS WebView hosts Capacitor uses for a bundled app. */
+/** True for the WebView hosts Capacitor uses for a bundled app. */
 export function isNativeAppHost(hostname: string) {
   return hostname === 'localhost' || hostname === '127.0.0.1'
 }

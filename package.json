@@ -12,7 +12,11 @@
     "phone": "AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local vite build --outDir dist-phone && AMPLIFY_BACKEND_URL=http://localhost:3001 vite preview --outDir dist-phone --host 127.0.0.1 --port 4173 --strictPort",
     "ios": "node scripts/ios.mjs",
     "ios:live": "node scripts/ios.mjs --live",
-    "ios:open": "node scripts/ios.mjs --open"
+    "ios:open": "node scripts/ios.mjs --open",
+    "android": "node scripts/android.mjs",
+    "android:live": "node scripts/android.mjs --live",
+    "android:apk": "node scripts/android.mjs --apk",
+    "android:run": "node scripts/android.mjs --run"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",
@@ -22,6 +26,7 @@
     "@aws-sdk/client-bedrock-runtime": "^3.1197.0",
     "@aws-sdk/credential-providers": "^3.1194.0",
     "@capacitor-community/keep-awake": "^9.0.0",
+    "@capacitor/android": "^9.2.1",
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/haptics": "^9.0.0",

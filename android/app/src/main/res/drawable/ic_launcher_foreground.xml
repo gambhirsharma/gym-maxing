@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same hex mark as public/brand/logo-maskable.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:scaleX="0.62"
+        android:scaleY="0.62">
+        <path
+            android:pathData="M50,12 L83,31 L83,69 L50,88 L17,69 L17,31 Z"
+            android:strokeColor="#47463F"
+            android:strokeWidth="6"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M33,72 L50,56 L67,72"
+            android:strokeColor="#47463F"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M33,58 L50,42 L67,58"
+            android:strokeColor="#A47B58"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M33,44 L50,28 L67,44"
+            android:strokeColor="#DE6B35"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
