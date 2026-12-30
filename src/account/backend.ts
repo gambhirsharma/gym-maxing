@@ -48,6 +48,8 @@ export function friendlyError(error: { code?: string; status?: number; message?:
       return 'Password is too long.'
     case 'INVALID_EMAIL':
       return 'That email address doesn’t look right.'
+    case 'INVALID_ORIGIN':
+      return 'This page isn’t allowed to sign in. Open the app from the usual address and try again.'
     case 'EMAIL_NOT_VERIFIED':
       return 'Please verify your email first — check your inbox.'
   }

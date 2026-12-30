@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Bodyweight exercise">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 118h152" stroke="#47463f" stroke-width="2"/>
+    <circle cx="46" cy="70" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M54 74h78" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M70 74v28M70 74l-8 28" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M132 74l18 28M132 74l8 28" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M54 102h28M140 102h24" stroke="#a47b58" stroke-width="2.5"/>
+  </g>
+</svg>

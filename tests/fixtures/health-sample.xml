@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE HealthData [
+<!-- HealthKit Export Version: 14 -->
+<!-- Ignore this fake tag: <Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" startDate="2026-12-19 08:00:00 +0100" value="999"/> -->
+]>
+<HealthData locale="en_US">
+ <ExportDate value="2026-12-20 12:00:00 +0100"/>
+ <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Health" unit="kg" startDate="2026-12-18 08:00:00 +0100" endDate="2026-12-18 08:00:00 +0100" value="78.4"/>
+ <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Scale" unit="lb" startDate="2026-12-19 08:00:00 +0100" endDate="2026-12-19 08:00:00 +0100" value="176.4">
+  <MetadataEntry key="HKWasUserEntered" value="1"/>
+ </Record>
+ <Record type="HKQuantityTypeIdentifierRestingHeartRate" sourceName="Watch" unit="count/min" startDate="2026-12-19 07:00:00 +0100" endDate="2026-12-19 07:00:00 +0100" value="54"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="iPhone" unit="count" startDate="2026-12-19 09:00:00 +0100" endDate="2026-12-19 10:00:00 +0100" value="1200"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="iPhone" unit="count" startDate="2026-12-19 18:00:00 +0100" endDate="2026-12-19 19:00:00 +0100" value="800"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="Watch" unit="count" startDate="2026-12-19 09:00:00 +0100" endDate="2026-12-19 10:00:00 +0100" value="900"/>
+ <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="Watch" startDate="2026-12-18 23:00:00 +0100" endDate="2026-12-19 07:00:00 +0100" value="HKCategoryValueSleepAnalysisAsleep"/>
+ <Record type="HKQuantityTypeIdentifierHeartRate" sourceName="Watch" unit="count/min" startDate="2026-12-19 12:00:00 +0100" endDate="2026-12-19 12:00:00 +0100" value="90"/>
+ <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Health" unit="kg" startDate="2026-08-01 08:00:00 +0100" endDate="2026-08-01 08:00:00 +0100" value="80.0"/>
+</HealthData>

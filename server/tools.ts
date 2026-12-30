@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { EXERCISES, EXERCISE_BY_CODE, type Exercise } from '../src/muscles'
 import { DAYS, addDays, isISODate, resolveDay, toISODate, weekStart, type DayId, type WeekPlan } from '../src/plan'
 import { LOAD_INPUT_LABEL, formatLoad, groupSessions, nextSetDefaults, summarizeSession } from '../src/log/load'
+import { normalizeBodyWeight } from '../src/log/bodyWeight'
 import { targetFor } from '../src/log/targets'
 import type { UserData } from './data'
 
@@ -348,6 +349,35 @@ export function createMcpServer(user: UserData) {
       annotations: { destructiveHint: true },
     },
     async ({ ids }) => json({ deleted: await user.deleteSets(ids) }),
+  )
+
+  server.registerTool(
+    'log_body_weight',
+    {
+      title: 'Log body weight',
+      description: 'Save one body weight in kg for a date. Replaces any earlier weigh-in on that date.',
+      inputSchema: {
+        date: isoDate,
+        weight_kg: z.number().min(20).max(400),
+      },
+    },
+    async ({ date, weight_kg }) => {
+      const kg = normalizeBodyWeight(weight_kg)
+      if (kg == null) return problem('Enter a body weight between 20 and 400 kg.')
+      await user.saveBodyWeight({ measured_on: date, weight_kg: kg })
+      return json({ saved: true, date, weight_kg: kg })
+    },
+  )
+
+  server.registerTool(
+    'get_body_weights',
+    {
+      title: 'Get body weights',
+      description: 'Dated body weights, newest first.',
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => json({ body_weights: await user.bodyWeights() }),
   )
 
   server.registerTool(

@@ -21,8 +21,9 @@ import { targetLabel } from './log/cardio'
 import { targetFor, type Target, type Targets } from './log/targets'
 import { offlineStore, useSync, waitingChanges } from './log/offline'
 import { SyncBanner } from './log/SyncBanner'
-import { normalizeBodyWeight } from './log/bodyWeight'
-import { cloudStore, localPlan, localStore, localTargets, type SetPatch, type WorkoutStore } from './log/store'
+import { latestBodyWeight, normalizeBodyWeight } from './log/bodyWeight'
+import { cloudStore, localLatestWeight, localPlan, localStore, localTargets, type SetPatch, type WorkoutStore } from './log/store'
+import { loadProfile } from './account/profile'
 import { AccountPage, Avatar, isSection, type SectionId } from './account/AccountPage'
 import { AccountReady } from './account/AccountSetup'
 import { AuthGate, SessionCheck } from './account/AuthGate'
@@ -39,6 +40,10 @@ import { AppTour } from './AppTour'
 import { markIntroSeen, nextStartIntro, type IntroKind, type IntroSessionStatus } from './intro'
 import { isNativeApp } from './native'
 import { FuelHomeCard, FuelPage } from './fuel/FuelPage'
+import { MachineCard } from './MachineCard'
+import { CoachCard } from './CoachCard'
+import { dailyCoach } from './coach'
+import { recoveryAppearance, recoveryByRegion } from './recovery'
 import { gymTimeOn, loadFuelSchedule, saveFuelSchedule, scheduleFromPlan, type FuelSchedule } from './fuel/schedule'
 import { suggestFuel } from './fuel/suggest'
 import './fuel/fuel.css'
@@ -150,6 +155,10 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
   const [targets, setTargets] = useState<Targets>(localTargets)
   const [date, setDate] = useState(todayISO)
   const [daySets, setDaySets] = useState<LoggedSet[]>([])
+  const [allSets, setAllSets] = useState<LoggedSet[]>([])
+  const [fuelWeightKg, setFuelWeightKg] = useState<number | null>(null)
+  const [fuelMinutes, setFuelMinutes] = useState<number | null>(null)
+  const [fuelGoal, setFuelGoal] = useState<string | null>(null)
   const [endedDates, setEndedDates] = useState<string[]>([])
   const [openLog, setOpenLog] = useState<string | null>(null)
   const [syncError, setSyncError] = useState<string | null>(null)
@@ -285,9 +294,39 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
   }, [store, date, epoch])
 
   useEffect(() => {
+    if (!store) return
+    let alive = true
+    store.allSets().then(({ sets, error }) => {
+      if (!alive) return
+      if (!error || sets.length) setAllSets(sets)
+    })
+    return () => {
+      alive = false
+    }
+  }, [store, epoch, daySets])
+
+  useEffect(() => {
     setFocus(null)
     setOpenLog(null)
   }, [date])
+
+  useEffect(() => {
+    let alive = true
+    Promise.all([
+      store?.loadBodyWeights() ?? Promise.resolve({ rows: [], error: null }),
+      userId ? loadProfile(userId) : Promise.resolve({ profile: null, error: null }),
+      store?.kind === 'local' ? localLatestWeight() : Promise.resolve(null),
+    ]).then(([weights, profile, localKg]) => {
+      if (!alive) return
+      const kg = latestBodyWeight(weights.rows)?.weight_kg ?? profile.profile?.weight_kg ?? localKg
+      setFuelWeightKg(normalizeBodyWeight(kg))
+      setFuelMinutes(profile.profile?.session_minutes ?? null)
+      setFuelGoal(profile.profile?.goal ?? null)
+    })
+    return () => {
+      alive = false
+    }
+  }, [store, userId])
 
   const dayPlan = resolveDay(plan, overrides, date)
   const day = dayIdOf(date)
@@ -297,9 +336,9 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
     gymClock: gymTimeOn(schedule, date),
     today: todayISO(),
     now: new Date(),
-    weightKg: null,
-    sessionMinutes: null,
-    goal: null,
+    weightKg: fuelWeightKg,
+    sessionMinutes: fuelMinutes,
+    goal: fuelGoal,
   })
 
   const writeSchedule = (next: FuelSchedule) => {
@@ -411,6 +450,8 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
   const progress = planProgress(dayPlan.exercises, daySets, targets)
   const sessionEnded = endedDates.includes(date)
   const workoutLabel = sessionEnded ? 'Session done' : progress.doneSets === 0 ? 'Start workout' : progress.percent === 100 ? 'Workout complete' : 'Continue workout'
+  const recovery = recoveryByRegion(allSets, todayISO())
+  const coach = dailyCoach({ name: dayPlan.name, exercises: dayPlan.exercises }, allSets, recovery, fuelGoal)
 
   const removeFromToday = async (code: string, deleteSets: boolean) => {
     if (!store) return { undo: async () => 'Still loading. Try again in a moment.', error: 'Still loading. Try again in a moment.' }
@@ -485,7 +526,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           <directionalLight position={[-2, 3, -3]} intensity={1.4} />
           <directionalLight position={[-3, 1, 1]} intensity={0.4} color="#f0d9c4" />
           <Suspense fallback={null}>
-            <Body activation={shownActivation} hovered={hover?.region ?? null} onHover={setHover} />
+            <Body activation={shownActivation} recovery={focus ? null : recovery} hovered={hover?.region ?? null} onHover={setHover} />
           </Suspense>
           <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={3} blur={2.5} far={1} />
           <OrbitControls
@@ -506,11 +547,14 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           <button aria-pressed={side === 'front'} onClick={() => setView('front')}>Front</button>
           <button aria-pressed={side === 'back'} onClick={() => setView('back')}>Back</button>
         </div>
+        <button type="button" className="reset-view glass" onClick={() => { controls.current?.reset(); setView('front') }}>
+          Reset view
+        </button>
 
         <div className="legend glass">
           <span><i className="p" /> Primary</span>
           <span><i className="s" /> Secondary</span>
-          <span><i className="n" /> Not used</span>
+          {focus ? <span><i className="n" /> Not used</span> : <span><i className="f" /> Fatigued</span>}
         </div>
 
         {focus && (
@@ -519,6 +563,11 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
               Showing <b>{exName(focus)}</b>
             </span>
             <button onClick={() => setFocus(null)}>Show whole day</button>
+          </div>
+        )}
+        {focus && EXERCISE_BY_CODE.get(focus) && (
+          <div className="focus-machine glass">
+            <MachineCard exercise={EXERCISE_BY_CODE.get(focus)!} />
           </div>
         )}
 
@@ -547,6 +596,9 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
             ) : (
               <div className="muted">Not trained {focus ? 'by this exercise' : 'this day'}</div>
             )}
+            {!focus && recovery.get(hover.region) && (
+              <div className="muted">{recoveryAppearance(recovery.get(hover.region)!.readiness).label} · {recovery.get(hover.region)!.readiness}% ready</div>
+            )}
           </div>
         )}
       </section>
@@ -555,6 +607,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
       {phone && tab === 'home' && (
         <div className="home-dock">
           <DateStrip date={date} onDate={setDate} plan={plan} overrides={overrides} />
+          <SyncBanner store={store} onSignIn={signIn} />
           <div className="home-day">
             <b>{dayPlan.name || 'Rest day'}</b>
             <span>{DAY_FULL[day]} {heroDate.format(fromISODate(date))}{isToday ? ' · Today' : ''}</span>
@@ -565,7 +618,6 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
             <div><b>{progress.percent}%</b><span>of plan</span></div>
             <div><b>{dayPlan.exercises.length}</b><span>machines</span></div>
           </div>
-          <FuelHomeCard plan={fuelPlan} onOpen={() => route.go('fuel')} />
           <div className="home-actions">
             <button className="start-workout" onClick={() => route.go('workout')}>
               <Barbell className="icon" size={20} aria-hidden />
@@ -575,6 +627,8 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
               <CalendarBlank className="icon" size={16} aria-hidden /> Plan
             </button>
           </div>
+          <FuelHomeCard plan={fuelPlan} onOpen={() => route.go('fuel')} />
+          <CoachCard advice={coach} />
           {(primary.length > 0 || secondary.length > 0) && (
             <div className="chips">
               {primary.map((r) => <MuscleChip key={r} region={r} level={2} />)}
@@ -617,6 +671,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
         </header>
 
         <DateStrip date={date} onDate={setDate} plan={plan} overrides={overrides} />
+        {!phone && <CoachCard advice={coach} />}
 
         <SyncBanner store={store} onSignIn={signIn} />
         {leftBehind > 0 && (
@@ -764,6 +819,11 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
                     <X className="icon" size={18} aria-hidden />
                   </button>
                 )}
+                {phone && focus === code && (
+                  <div className="plan-machine">
+                    <MachineCard exercise={ex} />
+                  </div>
+                )}
                 {open && store && (
                   <ExerciseLogger ex={ex} date={date} store={store} sets={logged} target={targetFor(targets, code)} onTarget={(t) => setTarget(code, t)} onAdd={addSet} onDelete={deleteSet} onUpdate={updateSet} />
                 )}
@@ -795,6 +855,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           muscles={primary}
           progress={progress}
           sets={daySets}
+          allSets={allSets}
           targets={targets}
           onTarget={setTarget}
           store={store}

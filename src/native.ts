@@ -54,14 +54,14 @@ export async function bootNative() {
  * leave the app in the background like other Android apps.
  */
 function androidBack() {
-  const sheet = document.querySelector('.session-sheet')
-  if (!sheet && !window.location.hash) {
+  const inner = document.querySelector('.session-sheet, .pose-overlay, .voice-log')
+  if (!inner && !window.location.hash) {
     void App.minimizeApp()
     return
   }
-  // Sheets, the workout and the account page all close on Escape.
+  // Sheets, the camera overlay, the workout and the account page all close on Escape.
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-  if (sheet || !window.location.hash) return
+  if (inner || !window.location.hash) return
   window.history.replaceState(null, '', window.location.pathname + window.location.search)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
@@ -93,6 +93,7 @@ export async function hapticSet() {
 }
 
 let awake = 0
+let webLock: WakeLockSentinel | null = null
 
 /** Keep the screen on while a workout is open. Nested callers share one lock. */
 export async function keepAwake(on: boolean) {
@@ -108,7 +109,12 @@ export async function keepAwake(on: boolean) {
     return
   }
   try {
-    if (want) await navigator.wakeLock?.request('screen')
+    if (want) {
+      webLock = (await navigator.wakeLock?.request('screen')) ?? null
+    } else {
+      await webLock?.release()
+      webLock = null
+    }
   } catch {
     /* browser denied the lock */
   }

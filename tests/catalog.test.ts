@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { EXERCISES, EXERCISE_BY_CODE, computeActivation, regionsFor } from '../src/muscles'
 import { DAYS, DEFAULT_PLAN } from '../src/plan'
@@ -43,5 +45,25 @@ describe('exercise catalog', () => {
     expect(activation.get('chestUpper')?.primaryIn).toContain('A01')
     expect(activation.get('frontDelt')?.secondaryIn).toContain('A01')
     expect(activation.size).toBeGreaterThan(0)
+  })
+
+  it('gives every exercise two or three setup tips', () => {
+    for (const ex of EXERCISES) {
+      expect(ex.setup_tips, `${ex.code} is missing setup_tips`).toBeDefined()
+      expect(ex.setup_tips!.length, `${ex.code} needs 2+ setup tips`).toBeGreaterThanOrEqual(2)
+      expect(ex.setup_tips!.length, `${ex.code} has more than 3 setup tips`).toBeLessThanOrEqual(3)
+      for (const tip of ex.setup_tips!) {
+        expect(tip.trim(), `${ex.code} has an empty setup tip`).not.toBe('')
+      }
+    }
+  })
+
+  it('gives every machine and cardio exercise a drawing that exists under public/', () => {
+    for (const ex of EXERCISES) {
+      if (ex.equipment !== 'machine' && ex.equipment !== 'cardio') continue
+      expect(ex.image, `${ex.code} is missing an image`).toMatch(/^\/machines\/[a-z0-9-]+\.svg$/)
+      const file = join('public', ex.image!.slice(1))
+      expect(existsSync(file), `${ex.code} image ${ex.image} is missing at ${file}`).toBe(true)
+    }
   })
 })

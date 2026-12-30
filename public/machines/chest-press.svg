@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Chest press machine">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 118h144" stroke="#47463f" stroke-width="2"/>
+    <path d="M46 118V36h16" stroke="#a47b58" stroke-width="3"/>
+    <path d="M62 36v34" stroke="#a47b58" stroke-width="3"/>
+    <rect x="50" y="70" width="30" height="34" rx="4" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M50 104h30v14" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M154 26v92" stroke="#a47b58" stroke-width="3"/>
+    <path d="M154 58H118" stroke="#cdab8b" stroke-width="2.5"/>
+    <path d="M118 50v16" stroke="#cdab8b" stroke-width="3"/>
+    <circle cx="78" cy="48" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M78 56v30" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M78 68h40" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M78 86l-8 20M78 86l16 20" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>

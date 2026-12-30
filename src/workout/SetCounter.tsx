@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Check, CloudCheck, DeviceMobile, Minus, Plus, TrendUp, WarningCircle, X } from '@phosphor-icons/react'
+import { ArrowRight, Camera, Check, CloudCheck, DeviceMobile, Minus, Plus, TrendUp, WarningCircle, X } from '@phosphor-icons/react'
 import type { Exercise } from '../muscles'
 import { CardioLogger } from '../log/CardioLogger'
 import { isCardio } from '../log/cardio'
@@ -13,6 +13,7 @@ import { Stepper } from '../log/Stepper'
 import { TargetEditor } from '../log/TargetEditor'
 import type { Target } from '../log/targets'
 import { hapticRep, hapticSet } from '../native'
+import { PoseCounter } from './pose/PoseCounter'
 
 const SAVE_DELAY = 400
 /** Shortcuts around the target, e.g. 10 → 6, 8, 10, 12, 15. */
@@ -44,6 +45,8 @@ type CounterProps = {
   actions: SetActions
   /** Goes to the next unfinished machine; null when this is the last one. */
   onNext: (() => void) | null
+  /** Starts the rest timer after Next set or Next machine. */
+  onRest?: () => void
 }
 
 export function SetCounter(props: CounterProps) {
@@ -64,7 +67,7 @@ export function SetCounter(props: CounterProps) {
         />
         {props.onNext && props.sets.some((s) => (s.duration_min ?? s.reps ?? 0) > 0) && (
           <div className="counter-actions">
-            <button className="btn-log" onClick={props.onNext}>Next machine <ArrowRight size={16} aria-hidden /></button>
+            <button className="btn-log" onClick={() => { props.onRest?.(); props.onNext?.() }}>Next machine <ArrowRight size={16} aria-hidden /></button>
           </div>
         )}
       </div>
@@ -73,10 +76,11 @@ export function SetCounter(props: CounterProps) {
   return <StrengthSetCounter {...props} />
 }
 
-function StrengthSetCounter({ ex, date, store, sets, target, onTarget, actions, onNext }: CounterProps) {
+function StrengthSetCounter({ ex, date, store, sets, target, onTarget, actions, onNext, onRest }: CounterProps) {
   const [past, setPast] = useState<LoggedSet[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const [camera, setCamera] = useState(false)
   const slot = useRef<Slot>(emptySlot(null))
   const [, rerender] = useState(0)
   const sync = useSync(store)
@@ -210,7 +214,7 @@ function StrengthSetCounter({ ex, date, store, sets, target, onTarget, actions, 
   if (past == null) return <p className="muted counter-loading">Loading your last session…</p>
 
   const nextSet = (
-    <button key="set" className={complete ? 'btn-quiet' : 'btn-log'} disabled={reps === 0} onClick={() => switchTo(emptySlot(weight))}>
+    <button key="set" className={complete ? 'btn-quiet' : 'btn-log'} disabled={reps === 0} onClick={() => { onRest?.(); switchTo(emptySlot(weight)) }}>
       <Plus size={16} aria-hidden /> {complete ? 'Extra set' : 'Next set'}
     </button>
   )
@@ -239,6 +243,18 @@ function StrengthSetCounter({ ex, date, store, sets, target, onTarget, actions, 
           <Plus size={28} aria-hidden />
         </button>
       </div>
+      <button type="button" className="btn-quiet" onClick={() => setCamera(true)}>
+        <Camera size={16} aria-hidden /> Count with camera
+      </button>
+      {camera && (
+        <PoseCounter
+          exercise={ex}
+          initialReps={reps}
+          onConfirm={(n) => { setReps(n); setCamera(false) }}
+          onClose={() => setCamera(false)}
+        />
+      )}
+
       <div className="quick-reps" role="group" aria-label="Set reps to">
         {quickReps(target.reps).map((n) => (
           <button key={n} aria-pressed={reps === n} aria-label={`${n} reps`} onClick={() => setReps(n)}>{n}</button>
@@ -272,7 +288,7 @@ function StrengthSetCounter({ ex, date, store, sets, target, onTarget, actions, 
       <div className="counter-actions">
         {nextSet}
         {complete && onNext && (
-          <button className="btn-log" onClick={onNext}>Next machine <ArrowRight size={16} aria-hidden /></button>
+          <button className="btn-log" onClick={() => { onRest?.(); onNext() }}>Next machine <ArrowRight size={16} aria-hidden /></button>
         )}
       </div>
 

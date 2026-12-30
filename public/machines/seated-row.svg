@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Seated row machine">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 118h136" stroke="#47463f" stroke-width="2"/>
+    <path d="M44 118V70h28" stroke="#a47b58" stroke-width="3"/>
+    <rect x="48" y="78" width="36" height="12" rx="3" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M56 90v28M76 90v28" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M156 40v78" stroke="#a47b58" stroke-width="3"/>
+    <path d="M156 62H96" stroke="#cdab8b" stroke-width="2.5"/>
+    <path d="M96 54v16" stroke="#cdab8b" stroke-width="3"/>
+    <path d="M118 100h28v18" stroke="#a47b58" stroke-width="2.5"/>
+    <circle cx="72" cy="52" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M72 60v24" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M72 68h24" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M72 84l18 16M72 84l8 20" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>

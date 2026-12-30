@@ -15,13 +15,18 @@ It's built for people who walk into a gym full of machines and don't know what t
 - 🧍 **3D muscle map.** Rotate and zoom an anatomical body built from real anatomy data, with 24 muscle regions you can hover over.
 - 🗓️ **Weekly split planner.** Name each day (Push, Pull, Legs…), add or remove exercises, and see the whole day's muscle coverage at a glance.
 - 🎯 **Single-exercise focus.** Click an exercise to see only the muscles it works.
-- 🏋️ **Gym-specific catalog.** 46 exercises mapped to the real equipment at McFit Roma, with Italian and English names and primary and secondary muscles.
+- 🏋️ **Gym-specific catalog.** 60 exercises mapped to the real equipment at McFit Roma, with Italian and English names and primary and secondary muscles.
 - 📅 **Real dates.** Browse any week or jump to any date. Move a session to another day, skip a day, or change one date without touching the weekly plan.
 - 📝 **Workout log.** Log sets, reps and weight per exercise. After the first set, a row of weight chips is centred on the last weight you used (e.g. 30 kg → 20…50 kg), pre-filled with the last reps, so repeating a set is one tap. Hit 10+ reps on every set last time and it suggests one step heavier. Each exercise shows its last 5 sessions.
 - ⚖️ **Weight counted per machine.** Every exercise has a `load_type`: pin stack, plates per side (+ bar), dumbbell per hand, bodyweight (+ added) or assisted (counterweight).
 - 💪 **Workout mode.** Start the day's workout, tap through its machines and count reps. Sets save as you count, and a progress bar shows how much of the plan is done (each machine has its own sets × reps target, 3 × 10 to start with). Remove a machine from today only, then undo. End workout marks the session done and optionally logs body weight for that date.
 - 🍽️ **Pre-gym fuel.** Set your usual gym times for the week, then change one date when the day slips. The app times meals before that start and scales carbs and protein to your body weight so you arrive fed, not stuffed.
-- 📸 **Food calories.** On the Fuel tab, take a photo of a meal or describe it, and Amazon Bedrock estimates calories, protein, carbs and fat. Check and correct the numbers before saving, or enter a meal by hand. Set a daily calorie goal to see what's left. Photos aren't stored. See [AI food estimates](#ai-food-estimates).
+- 📸 **Food calories.** On the Fuel tab, take a photo of a meal or describe it, and Amazon Bedrock estimates calories, protein, carbs and fat. Check and correct the numbers before saving, or enter a meal by hand. Set daily calorie and protein goals. Photos aren't stored unless you turn on keeping copies on this device. See [AI food estimates](#ai-food-estimates).
+- ⏱️ **Workout timers.** A session clock and a rest countdown sit on today's workout. Rest starts after Next set or Next machine, with +15s and Skip.
+- 📷 **Snap a machine.** Photograph a machine on the Workout tab. The app matches it to the catalog and opens that counter, or you can pick the machine by hand. Photos are not stored.
+- 🎙️ **Voice log.** Hold the mic and say a set. Confirm the parsed chips before anything is saved.
+- 🧍 **Machine cards.** Focus an exercise to see a drawing and setup tips. On a phone the card sits in the plan or workout list; on a wide screen it sits next to the body.
+- 📈 **Recovery and coach.** Home tints idle muscles by how recovered they are, and the daily coach uses that recovery plus your plan. Account can import an Apple Health zip or `export.xml` and chart weigh-ins. Heart rate, sleep and steps are previewed from the export.
 - 🏃 **Treadmill.** Cardio is logged as time, speed and calories. Pace and distance are shown from time and speed. Apply `migrations/20261229100000_treadmill_metrics.sql` so those fields can be stored.
 - 💾 **Saved plans and logs.** Signed in, your plan and log are stored in your account (Postgres with row level security). Signed out, they stay in this browser.
 - 📶 **Works through a bad signal.** Every set, plan edit and target is saved on the device first and uploaded when the connection returns, even if the page was closed in between.
@@ -30,10 +35,9 @@ It's built for people who walk into a gym full of machines and don't know what t
 
 **Planned** (see the [Roadmap](#roadmap))
 
-- 🔍 Snap a gym machine to identify it and see its muscles on the body
-- ⌚ Import health data (Apple Health export, wearables) for sleep, HRV and resting heart rate
-- 🟢 Per-muscle recovery shown on the 3D body
-- 🤖 AI coach: "what should I train today, on which machine, and how hard?"
+- ⌚ Native HealthKit, wearables, and HRV
+- ☁️ Optional private S3 storage for meal photos
+- 📱 TestFlight and real-device camera, pose, and voice checks
 
 ## Tech stack
 
@@ -73,6 +77,8 @@ pnpm test       # catalog, plan, logging, storage and API checks
 
 GitHub Actions runs the same tests and a production build on every push and pull request.
 
+The production build registers a service worker, so after the first visit the app shell and 3D model can open offline.
+
 ### Run the API (MCP endpoint) locally
 
 The `/api` server (`server/`) holds the MCP endpoint. Deployed, Amplify routes `/api/*` to it and serves the app as static files (`@aws-amplifygen3/adapter-nodejs`, see `amplify.jsonc`). Locally, with the backend running (`aws amplifygen3 local run`):
@@ -83,7 +89,7 @@ AMPLIFY_BACKEND_URL=http://localhost:3001 pnpm dev:api   # http://127.0.0.1:8787
 
 ### AI food estimates
 
-`POST /api/food/estimate` sends the photo or description to Amazon Bedrock. It needs a signed-in user, and each account gets 40 estimates per 24 hours. Without Bedrock access, the Calories section on Fuel still works and meals can be entered by hand.
+`POST /api/food/estimate` sends the photo or description to Amazon Bedrock. `POST /api/machine/identify` does the same for a machine photo. Both need a signed-in user, and each account gets 40 photo checks per 24 hours. Photos are not written to disk or object storage. You can keep meal photos on this device from Account → Preferences. Without Bedrock access, the Calories section on Fuel still works and meals can be entered by hand.
 
 Locally, run the API with AWS credentials that allow `bedrock:InvokeModel`:
 
@@ -297,10 +303,11 @@ python scripts/build_model.py <cache_dir> public/model/body.glb
 - [x] Workout logging (sets, reps, weight; treadmill time, speed and calories)
 - [x] Log workouts and import routines from an AI assistant (MCP server)
 - [x] Meal photo → calories and macros (Amazon Bedrock), with manual correction
-- [ ] Machine photo → exercise identification and muscle map
-- [ ] Apple Health export upload, plus one wearable integration
-- [ ] Muscle recovery model and readiness view on the 3D body
-- [ ] AI coach for daily session recommendations
+- [x] Machine photo → exercise identification and muscle map
+- [x] Apple Health export upload
+- [ ] One wearable integration
+- [x] Muscle recovery model used by the daily coach
+- [x] AI coach for daily session recommendations
 - [ ] Support for any gym's equipment, not only McFit Roma
 
 ## Brand

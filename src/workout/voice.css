@@ -1,0 +1,66 @@
+.voice-log {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 14px 16px; background: var(--surface); border-radius: var(--radius-lg);
+}
+.voice-log-head { display: flex; flex-direction: column; gap: 4px; }
+.voice-log-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.voice-log-head small { font-size: 13px; }
+
+.voice-ptt {
+  min-height: 72px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: var(--rust); color: var(--on-accent); border: 0; border-radius: var(--pill);
+  font-size: 16px; font-weight: 700;
+}
+.voice-ptt:disabled { opacity: 0.55; cursor: default; }
+.voice-ptt.listening { background: var(--rust-press); }
+
+.voice-type-instead {
+  min-height: var(--tap); cursor: pointer;
+  background: transparent; border: 0; color: var(--muted);
+  font-size: 14px; font-weight: 600;
+}
+
+.voice-fallback { display: flex; flex-direction: column; gap: 6px; }
+.voice-fallback-label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.voice-fallback-row { display: flex; gap: 8px; }
+.voice-fallback-row input,
+.voice-transcript input,
+.voice-chip input,
+.voice-chip select {
+  width: 100%; min-height: var(--tap); padding: 8px 12px; font: inherit; font-size: 16px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.voice-fallback-row input { flex: 1; min-width: 0; }
+.voice-fallback-row .btn-log { flex: none; padding: 0 16px; }
+.voice-fallback-row input:focus,
+.voice-transcript input:focus,
+.voice-chip input:focus,
+.voice-chip select:focus { outline: none; border-color: var(--rust); }
+
+.voice-transcript { display: flex; flex-direction: column; gap: 6px; }
+.voice-transcript span { font-size: 13px; font-weight: 500; color: var(--muted); }
+
+.voice-error { margin: 0; font-size: 13px; color: var(--danger-text); }
+
+.voice-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.voice-chip {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  background: var(--accent-surface); border: 1px solid var(--rust); border-radius: var(--radius);
+}
+.voice-chip-label { margin: 0; font-size: 14px; font-weight: 600; }
+.voice-chip label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.voice-chip label span { font-size: 12px; color: var(--muted); }
+.voice-chip-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+.voice-actions { display: flex; gap: 8px; }
+.voice-actions > button { flex: 1; }
+.voice-cancel {
+  min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  background: var(--surface-2); border: 0; border-radius: var(--pill); font-weight: 600; font-size: 15px;
+}
+
+@media (hover: hover) {
+  .voice-ptt:not(:disabled):hover { background: var(--rust-hover); }
+  .voice-ptt.listening:hover { background: var(--rust-press); }
+}

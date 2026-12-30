@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowCounterClockwise, ForkKnife, Moon, Prohibit, X } from '@phosphor-icons/react'
 import { loadProfile } from '../account/profile'
 import { DateStrip } from '../log/DateStrip'
+import { SyncBanner } from '../log/SyncBanner'
 import { latestBodyWeight, normalizeBodyWeight } from '../log/bodyWeight'
 import type { LoggedSet } from '../log/load'
 import { localLatestWeight, type WorkoutStore } from '../log/store'
 import { FoodPage } from '../food/FoodPage'
+import { DayPhotos } from '../photos/DayPhotos'
 import '../food/food.css'
 import { DAYS, DAY_LABEL, dayIdOf, todayISO, type DayId, type Overrides, type WeekPlan } from '../plan'
 import { formatClock, isClock, type Clock } from './clock'
@@ -51,7 +53,11 @@ export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, 
   }, [])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (document.querySelector('.session-sheet')) return
+      onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
@@ -107,7 +113,9 @@ export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, 
       </header>
 
       <div className="fuel-body">
+        <SyncBanner store={store} onSignIn={onSignIn} />
         {pane === 'calories' ? (
+          <>
           <FoodPage
             embedded
             nested
@@ -119,6 +127,8 @@ export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, 
             onClose={onClose}
             burnedKcal={burnedKcal}
           />
+          <DayPhotos date={date} />
+          </>
         ) : (
         <>
         <section className="fuel-hero">

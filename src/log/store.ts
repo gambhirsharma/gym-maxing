@@ -2,7 +2,7 @@ import { backend, friendlyError } from '../account/backend'
 import { EXERCISE_BY_CODE } from '../muscles'
 import { DEFAULT_PLAN, normalizePlan, type Overrides, type PlanOverride, type WeekPlan } from '../plan'
 import { foodOn, normalizeGoal, toFoodEntry, upsertFood, type FoodEntry } from '../food/food'
-import { asISODate, latestBodyWeight, sortBodyWeights, toBodyWeight, upsertBodyWeight, type BodyWeight } from './bodyWeight'
+import { asISODate, latestBodyWeight, normalizeBodyWeight, sortBodyWeights, toBodyWeight, upsertBodyWeight, type BodyWeight } from './bodyWeight'
 import type { LoggedSet, NewSet } from './load'
 import type { Sync } from './offline'
 import { normalizeTargets, type Targets } from './targets'
@@ -234,6 +234,9 @@ export function cloudStore(userId: string): CloudStore {
       return { rows, error: friendlyError(error, status) }
     },
     async saveBodyWeight(row) {
+      const weight_kg = normalizeBodyWeight(row.weight_kg)
+      if (weight_kg == null) return 'Enter a weight between 20 and 400 kg.'
+      row = { measured_on: row.measured_on, weight_kg }
       const { error, status } = await db()
         .from('body_weights')
         .upsert({ user_id: userId, ...row, updated_at: new Date().toISOString() }, { onConflict: 'user_id,measured_on' })
@@ -432,8 +435,10 @@ export const localStore: WorkoutStore = {
     return { rows, error: null }
   },
   async saveBodyWeight(row) {
+    const weight_kg = normalizeBodyWeight(row.weight_kg)
+    if (weight_kg == null) return 'Enter a weight between 20 and 400 kg.'
     const { rows } = await localStore.loadBodyWeights()
-    return write(KEYS.weights, upsertBodyWeight(rows, row))
+    return write(KEYS.weights, upsertBodyWeight(rows, { measured_on: row.measured_on, weight_kg }))
   },
   async foodOn(date) {
     return { entries: foodOn(read<FoodEntry[]>(KEYS.food, []), date), error: null }

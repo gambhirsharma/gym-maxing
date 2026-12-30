@@ -23,6 +23,26 @@ describe('api server', () => {
     expect(await res.json()).toEqual({ ok: true })
   })
 
+  it('rejects meal and machine photo calls that are unauthenticated or use the wrong method', async () => {
+    const foodGet = await fetch(`${base}/api/food/estimate`)
+    expect(foodGet.status).toBe(405)
+    const foodAnon = await fetch(`${base}/api/food/estimate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    })
+    expect(foodAnon.status).toBe(401)
+
+    const machineGet = await fetch(`${base}/api/machine/identify`)
+    expect(machineGet.status).toBe(405)
+    const machineAnon = await fetch(`${base}/api/machine/identify`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    })
+    expect(machineAnon.status).toBe(401)
+  })
+
   it('rejects MCP calls that have no token, a bad token, or the wrong method', async () => {
     const missing = await fetch(`${base}/api/mcp`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
     expect(missing.status).toBe(401)

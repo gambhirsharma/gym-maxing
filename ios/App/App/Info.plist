@@ -21,9 +21,13 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of a meal to estimate its calories.</string>
+	<string>Take a photo of a meal or machine, or count reps with the camera.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a photo of a meal to estimate its calories.</string>
+	<string>Choose a photo of a meal or machine.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Listen while you hold the mic to log a set by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turn what you say into a logged set.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

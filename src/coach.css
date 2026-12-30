@@ -1,0 +1,89 @@
+.coach-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.coach-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.coach-summary,
+.coach-caution,
+.coach-disclaimer,
+.coach-reason {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.coach-summary { color: var(--muted); }
+
+.coach-caution {
+  padding: 8px 10px;
+  color: var(--danger-text);
+  background: color-mix(in srgb, var(--danger) 16%, var(--surface));
+  border-radius: 10px;
+}
+
+.coach-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coach-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.coach-code {
+  flex: none;
+  min-width: 34px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--rust-text);
+  background: var(--accent-surface);
+  border-radius: 6px;
+  text-align: center;
+}
+
+.coach-line-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.coach-line-body b {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.coach-line-body small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.coach-reason { color: var(--tan-text); }
+
+.coach-disclaimer {
+  color: var(--muted);
+  font-size: 11px;
+}

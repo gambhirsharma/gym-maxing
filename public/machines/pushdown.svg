@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Cable pushdown station">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 118h120" stroke="#47463f" stroke-width="2"/>
+    <path d="M128 118V22h28v96" stroke="#a47b58" stroke-width="3"/>
+    <path d="M128 22h28" stroke="#a47b58" stroke-width="3"/>
+    <circle cx="142" cy="34" r="5" stroke="#cdab8b" stroke-width="2.5"/>
+    <path d="M142 39v28" stroke="#cdab8b" stroke-width="2"/>
+    <path d="M118 67h28" stroke="#cdab8b" stroke-width="3"/>
+    <circle cx="92" cy="46" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M92 54v32" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M92 64h22l8 4" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M92 86l-10 32M92 86l12 32" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>

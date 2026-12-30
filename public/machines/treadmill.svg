@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Treadmill">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 118h144" stroke="#47463f" stroke-width="2"/>
+    <path d="M36 104h128l-10 14H46z" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M48 104h104" stroke="#cdab8b" stroke-width="2"/>
+    <path d="M148 104V48h16" stroke="#a47b58" stroke-width="3"/>
+    <rect x="140" y="32" width="28" height="18" rx="3" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M132 56h28" stroke="#cdab8b" stroke-width="2.5"/>
+    <circle cx="86" cy="42" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M86 50v24" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M86 58l18-6M86 58L72 70" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M86 74l-10 30M86 74l16 28" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>

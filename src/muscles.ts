@@ -10,6 +10,10 @@ export type Exercise = {
   equipment: string
   source: string
   note?: string
+  /** Short setup cues: seat, grip, and range of motion. */
+  setup_tips?: string[]
+  /** Public path to a machine drawing, e.g. `/machines/chest-press.svg`. */
+  image?: string
   /** How the weight is counted on this machine (see src/log/load.ts). */
   load_type: LoadType
   /** Smallest weight change, in kg, for the entered number. */

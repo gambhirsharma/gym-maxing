@@ -1,7 +1,7 @@
 /* ---------- Header account button ---------- */
 .account-btn {
   margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-  min-width: var(--tap); min-height: 36px; padding: 0 14px;
+  min-width: var(--tap); min-height: var(--tap); padding: 0 14px;
   background: var(--rust); border: 1px solid var(--rust); border-radius: var(--pill); color: var(--on-accent);
   font-size: 13px; font-weight: 700;
 }
@@ -16,7 +16,7 @@
 
 .avatar {
   display: inline-grid; place-items: center; flex: none; border-radius: 50%;
-  width: 34px; height: 34px; font-size: 13px; font-weight: 800; letter-spacing: 0.5px;
+  width: var(--tap); height: var(--tap); font-size: 13px; font-weight: 800; letter-spacing: 0.5px;
   background: var(--rust); color: var(--on-accent); transition: box-shadow var(--fast);
 }
 .avatar.lg { width: 44px; height: 44px; font-size: 16px; }
@@ -60,7 +60,7 @@
 .account-nav ul::-webkit-scrollbar { display: none; }
 .account-nav li { flex: none; }
 .account-nav button {
-  display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 14px; cursor: pointer;
   background: var(--surface); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); white-space: nowrap;
 }
 .account-nav button.active { color: var(--on-accent); border-color: var(--rust); background: var(--rust); }
@@ -110,10 +110,10 @@
 .input-with-action { position: relative; }
 .input-with-action input { padding-right: 48px; }
 .input-with-action .link-btn { position: absolute; right: 4px; top: 50%; translate: 0 -50%; }
-.link-btn { display: grid; place-items: center; width: 36px; height: 36px; background: none; border: 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
+.link-btn { display: grid; place-items: center; width: var(--tap); height: var(--tap); background: none; border: 0; border-radius: 8px; color: var(--muted); cursor: pointer; }
 .link-btn:hover { color: var(--text); }
 
-.check { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; min-height: 32px; }
+.check { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; min-height: var(--tap); }
 .check input { width: 18px; height: 18px; }
 
 .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -168,7 +168,7 @@
 /* ---------- Buttons & messages ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: 40px; padding: 0 18px; border-radius: var(--pill); cursor: pointer; font-weight: 600; font-size: 14px;
+  min-height: var(--tap); padding: 0 18px; border-radius: var(--pill); cursor: pointer; font-weight: 600; font-size: 14px;
   border: 1px solid transparent; white-space: nowrap;
 }
 .btn.block { width: 100%; min-height: var(--tap); }
@@ -203,7 +203,7 @@
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--pill);
 }
-.segmented button { min-width: 0; min-height: 38px; padding: 0 8px; background: none; border: 0; border-radius: var(--pill); cursor: pointer; color: var(--muted); font-weight: 600; }
+.segmented button { min-width: 0; min-height: var(--tap); padding: 0 8px; background: none; border: 0; border-radius: var(--pill); cursor: pointer; color: var(--muted); font-weight: 600; }
 .segmented button.active { background: var(--rust); color: var(--on-accent); }
 
 /* ---------- Signed-out gate, account setup ---------- */
@@ -276,7 +276,7 @@ html.keyboard-open .auth-card h2 { font-size: 20px; }
 .token-row code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
 .snippet { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .snippet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
-.snippet-head .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.snippet-head .btn { min-height: var(--tap); padding: 0 12px; font-size: 13px; }
 .snippet pre {
   margin: 0; padding: 10px 12px; overflow-x: auto; border-radius: 10px; background: var(--bg); border: 1px solid var(--line);
   font-size: 12px; line-height: 1.5;

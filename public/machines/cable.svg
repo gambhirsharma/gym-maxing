@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Cable station">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 118h128" stroke="#47463f" stroke-width="2"/>
+    <path d="M52 118V24h28v94" stroke="#a47b58" stroke-width="3"/>
+    <path d="M120 118V24h28v94" stroke="#a47b58" stroke-width="3"/>
+    <path d="M52 24h28M120 24h28" stroke="#a47b58" stroke-width="3"/>
+    <circle cx="66" cy="36" r="5" stroke="#cdab8b" stroke-width="2.5"/>
+    <circle cx="134" cy="36" r="5" stroke="#cdab8b" stroke-width="2.5"/>
+    <path d="M66 41L88 70M134 41L112 70" stroke="#cdab8b" stroke-width="2"/>
+    <path d="M84 70h8M108 70h8" stroke="#cdab8b" stroke-width="2.5"/>
+    <circle cx="100" cy="58" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 66v28" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 74L88 70M100 74l12-4" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 94l-12 24M100 94l12 24" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>

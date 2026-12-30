@@ -72,3 +72,45 @@ export const upsertFood = (rows: FoodEntry[], entry: FoodEntry) =>
 
 export const foodOn = (rows: FoodEntry[], date: string) =>
   rows.filter((r) => r.eaten_on === date).sort((a, b) => a.created_at.localeCompare(b.created_at))
+
+/** Shown next to AI estimates and daily totals. */
+export const ESTIMATE_DISCLAIMER = 'Estimate, not medical advice.'
+
+const GRAMS_PORTION = /^\s*(\d+(?:[.,]\d+)?)\s*(?:g|grams?|grammes?)?\s*$/i
+
+/**
+ * Grams when the portion is a number, optionally followed by g/grams.
+ * "1 slice" and "150 g cooked" are not gram amounts.
+ */
+export function parsePortionGrams(portion: string): number | null {
+  const match = GRAMS_PORTION.exec(portion)
+  if (!match) return null
+  const n = Number(match[1].replace(',', '.'))
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+export function formatPortionGrams(grams: number): string {
+  const rounded = Math.round(grams * 10) / 10
+  return `${rounded} g`
+}
+
+export function scaleNutrition(n: Nutrition, factor: number): Nutrition {
+  if (!Number.isFinite(factor) || factor < 0) return cleanNutrition(n)
+  return cleanNutrition({
+    calories: n.calories * factor,
+    protein_g: n.protein_g * factor,
+    carbs_g: n.carbs_g * factor,
+    fat_g: n.fat_g * factor,
+  })
+}
+
+/** Rescales calories and macros when the portion is a gram amount. */
+export function rescaleItem(item: EstimatedItem, grams: number): EstimatedItem {
+  const from = parsePortionGrams(item.portion)
+  if (from == null || !Number.isFinite(grams) || grams <= 0) return item
+  return { ...item, portion: formatPortionGrams(grams), ...scaleNutrition(item, grams / from) }
+}
+
+export const blankItem = (): EstimatedItem => ({
+  name: '', portion: '', calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0,
+})

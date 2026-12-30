@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { Bvh, useGLTF } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { REGION_LABEL, type Activation, type RegionId } from './muscles'
+import { recoveryColor, type RecoveryMap } from './recovery'
 
 /**
  * Anatomical model built from BodyParts3D (see scripts/build_model.py).
@@ -27,10 +28,13 @@ const isRegion = (name: string): name is RegionId => name in REGION_LABEL
 
 export function Body({
   activation,
+  recovery = null,
   hovered,
   onHover,
 }: {
   activation: Map<RegionId, Activation>
+  /** When set, idle muscles are tinted by how recovered they are. */
+  recovery?: RecoveryMap | null
   /** Region to highlight (owned by the parent so it clears together with the info card). */
   hovered: RegionId | null
   onHover: (h: HoverInfo) => void
@@ -69,14 +73,15 @@ export function Body({
     for (const [name, mat] of materials) {
       if (!isRegion(name)) continue
       const a = activation.get(name)
-      const base = a ? (a.level === 2 ? COLORS.primary : COLORS.secondary) : COLORS.idle
+      const rec = !a && recovery ? recovery.get(name) : undefined
+      const base = a ? (a.level === 2 ? COLORS.primary : COLORS.secondary) : rec ? recoveryColor(rec.readiness) : COLORS.idle
       mat.color.set(base)
       if (hovered === name) mat.color.offsetHSL(0, 0, 0.1)
-      mat.emissive.set(a ? base : '#000000')
-      mat.emissiveIntensity = a ? (a.level === 2 ? 0.3 : 0.15) : 0
+      mat.emissive.set(a || rec ? base : '#000000')
+      mat.emissiveIntensity = a ? (a.level === 2 ? 0.3 : 0.15) : rec ? 0.12 : 0
     }
     invalidate()
-  }, [scene, materials, activation, hovered, invalidate])
+  }, [scene, materials, activation, recovery, hovered, invalidate])
 
   const report = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     e.stopPropagation()

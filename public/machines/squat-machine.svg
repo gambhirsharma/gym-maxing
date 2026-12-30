@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Squat machine">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 118h136" stroke="#47463f" stroke-width="2"/>
+    <path d="M52 118L78 28h44l26 90" stroke="#a47b58" stroke-width="3"/>
+    <path d="M78 28h44" stroke="#a47b58" stroke-width="3"/>
+    <path d="M86 44h28" stroke="#cdab8b" stroke-width="3"/>
+    <path d="M70 108h60" stroke="#cdab8b" stroke-width="3"/>
+    <circle cx="100" cy="40" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 48v22" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 56L86 48M100 56l14-8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 70l-16 18 8 20M100 70l16 18-8 20" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>

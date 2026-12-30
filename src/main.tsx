@@ -5,8 +5,17 @@ import App from './App'
 import { bootNative } from './native'
 import './styles.css'
 import './nav/nav.css'
+import './account/account.css'
+import './workout/workout.css'
+import './food/food.css'
 
 void bootNative()
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js')
+  })
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

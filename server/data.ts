@@ -51,7 +51,9 @@ export async function resolveToken(token: string): Promise<string | null> {
 export async function userFromJwt(jwt: string): Promise<string | null> {
   const url = process.env.AMPLIFY_BACKEND_URL
   const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
-  if (!url || !key) throw new Error('AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY must be set')
+  if (!url || !key) {
+    throw Object.assign(new Error('The API is missing AMPLIFY_BACKEND_URL or AMPLIFY_BACKEND_PUBLISHABLE_KEY.'), { status: 503 })
+  }
   const { error, status } = await createClient(url, key, { webTokenProvider: () => jwt }).from('profiles').select('id').limit(1)
   if (status === 401) return null
   if (error) throw new Error(`session check failed: ${error.message}`)
@@ -202,6 +204,20 @@ export class UserData {
     const { data, error } = await this.db().from('workout_sets').delete().eq('user_id', this.userId).in('id', ids).select('id')
     fail('delete sets', error)
     return (data ?? []).length
+  }
+
+  async saveBodyWeight(row: BodyWeight): Promise<void> {
+    const { error } = await this.db()
+      .from('body_weights')
+      .upsert({ user_id: this.userId, measured_on: row.measured_on, weight_kg: row.weight_kg }, { onConflict: 'user_id,measured_on' })
+    fail('save body weight', error)
+    const latest = (await this.bodyWeights())[0]
+    if (!latest || latest.measured_on !== row.measured_on) return
+    const { error: profileError } = await this.db()
+      .from('profiles')
+      .update({ weight_kg: latest.weight_kg, updated_at: new Date().toISOString() })
+      .eq('id', this.userId)
+    fail('update profile weight', profileError)
   }
 
   async bodyWeights(): Promise<BodyWeight[]> {

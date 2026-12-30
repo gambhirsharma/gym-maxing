@@ -27,7 +27,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the handles sit at mid-chest height.",
+        "Keep wrists stacked over the handles and elbows slightly below the shoulders.",
+        "Press until the arms are long without locking the elbows, then return with control."
+      ],
+      "image": "/machines/chest-press.svg"
     },
     {
       "code": "A02",
@@ -43,7 +49,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the pads or handles line up with mid-chest.",
+        "Keep a slight bend in the elbows and pin the back to the pad.",
+        "Bring the arms together in front of the chest, then open only as far as a comfortable stretch."
+      ],
+      "image": "/machines/pec-deck.svg"
     },
     {
       "code": "A03",
@@ -60,7 +72,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the handles start near the lower chest.",
+        "Grip the handles firmly and keep the shoulders down.",
+        "Press down until the arms are long, then let the handles rise without shrugging."
+      ],
+      "image": "/machines/chest-press.svg"
     },
     {
       "code": "A04",
@@ -77,7 +95,13 @@
         "front delts"
       ],
       "load_type": "bodyweight",
-      "step_kg": 2.5
+      "step_kg": 2.5,
+      "setup_tips": [
+        "Place the hands slightly wider than the shoulders, body in one line from head to heels.",
+        "Keep the elbows about 45 degrees from the torso, not flared straight out.",
+        "Lower the chest toward the floor, then press back up without sagging the hips."
+      ],
+      "image": "/machines/bodyweight.svg"
     },
     {
       "code": "A06",
@@ -96,7 +120,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Lie on a flat bench with feet planted and shoulder blades squeezed together.",
+        "Hold the dumbbells just outside the chest with wrists stacked over the elbows.",
+        "Press up until the arms are long, then lower until the elbows are about level with the bench."
+      ],
+      "image": "/machines/chest-press.svg"
     },
     {
       "code": "A10",
@@ -115,7 +145,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Set the bench to a low incline and plant both feet on the floor.",
+        "Start with the dumbbells above the upper chest, wrists stacked.",
+        "Lower toward the upper chest, then press up without bouncing the weights together."
+      ],
+      "image": "/machines/chest-press.svg"
     },
     {
       "code": "A16",
@@ -131,7 +167,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Lie flat with a dumbbell in each hand above the chest, palms facing each other.",
+        "Keep a soft bend in the elbows for the whole set.",
+        "Open the arms in a wide arc until you feel a chest stretch, then bring them back over the chest."
+      ],
+      "image": "/machines/pec-deck.svg"
     },
     {
       "code": "A18",
@@ -147,7 +189,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Set a low incline and hold the dumbbells above the upper chest with a slight elbow bend.",
+        "Keep the shoulder blades on the bench and the wrists neutral.",
+        "Open the arms until the chest stretches, then hug the weights back together."
+      ],
+      "image": "/machines/pec-deck.svg"
     },
     {
       "code": "A19",
@@ -164,7 +212,13 @@
       ],
       "load_type": "plates_per_side",
       "step_kg": 1.25,
-      "bar_kg": 20
+      "bar_kg": 20,
+      "setup_tips": [
+        "Lie on a bench with the head supported and hold the bar above the chest.",
+        "Keep a slight elbow bend and the ribs down.",
+        "Lower the bar in an arc behind the head, then pull it back over the chest."
+      ],
+      "image": "/machines/lat-pulldown.svg"
     },
     {
       "code": "A20",
@@ -179,7 +233,13 @@
       ],
       "secondary": [],
       "load_type": "bodyweight",
-      "step_kg": 2.5
+      "step_kg": 2.5,
+      "setup_tips": [
+        "Grip the parallel bars and start with the arms long and shoulders down.",
+        "Lean the torso slightly forward to bias the chest.",
+        "Lower until the upper arms are about parallel to the floor, then press back up."
+      ],
+      "image": "/machines/bodyweight.svg"
     },
     {
       "code": "A21",
@@ -195,7 +255,13 @@
       "load_type": "stack",
       "step_kg": 2.5,
       "min_kg": 2.5,
-      "max_kg": 60
+      "max_kg": 60,
+      "setup_tips": [
+        "Set both pulleys at about shoulder height and take a split stance in the middle.",
+        "Hold a handle in each hand with a soft elbow bend.",
+        "Sweep the hands together in front of the chest, then open until the chest stretches."
+      ],
+      "image": "/machines/cable.svg"
     },
     {
       "code": "B01",
@@ -214,7 +280,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the chest pad so you can reach the handles with the arms long.",
+        "Sit tall, grip the close handles, and keep the shoulders down.",
+        "Pull the handles to the lower ribs, squeeze the shoulder blades, then return with control."
+      ],
+      "image": "/machines/seated-row.svg"
     },
     {
       "code": "B02",
@@ -232,7 +304,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the thigh pad so the legs stay planted when you sit.",
+        "Take a grip a bit wider than the shoulders and keep the chest up.",
+        "Pull the bar to the upper chest, then let it rise until the arms are long."
+      ],
+      "image": "/machines/lat-pulldown.svg"
     },
     {
       "code": "B04",
@@ -249,7 +327,13 @@
       ],
       "load_type": "assisted",
       "step_kg": 5,
-      "max_kg": 60
+      "max_kg": 60,
+      "setup_tips": [
+        "Set the assist so you can complete the reps without swinging.",
+        "Grip the handles, hang with the arms long, and keep the shoulders down.",
+        "Pull until the chin clears the handles, then lower to a full hang."
+      ],
+      "image": "/machines/lat-pulldown.svg"
     },
     {
       "code": "B12",
@@ -268,7 +352,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Place one knee and the same-side hand on a flat bench, back flat.",
+        "Hold the dumbbell with the free hand, arm hanging long.",
+        "Row the weight to the hip, then lower until the arm is straight again."
+      ],
+      "image": "/machines/seated-row.svg"
     },
     {
       "code": "B13",
@@ -284,7 +374,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 2.5,
-      "bar_kg": 0
+      "bar_kg": 0,
+      "setup_tips": [
+        "Stand over the bar with a hip-width stance and a flat back.",
+        "Take the close handles and let the arms hang.",
+        "Row the handles toward the lower chest, then lower without rounding the back."
+      ],
+      "image": "/machines/seated-row.svg"
     },
     {
       "code": "B14",
@@ -300,7 +396,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 2.5,
-      "bar_kg": 0
+      "bar_kg": 0,
+      "setup_tips": [
+        "Lie chest-down on the pad so the arms can hang freely.",
+        "Take the close grip and keep the neck in line with the spine.",
+        "Pull the handles toward the ribs, then lower until the arms are long."
+      ],
+      "image": "/machines/seated-row.svg"
     },
     {
       "code": "B21",
@@ -316,7 +418,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the upper arms rest on the pads at about shoulder height.",
+        "Keep the elbows on the pads and the chest against the support.",
+        "Sweep the arms down in an arc until the hands pass the hips, then return slowly."
+      ],
+      "image": "/machines/lat-pulldown.svg"
     },
     {
       "code": "B23",
@@ -332,7 +440,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 2.5,
-      "bar_kg": 0
+      "bar_kg": 0,
+      "setup_tips": [
+        "Set the seat so the handles start above the shoulders with the arms long.",
+        "Sit tall with the chest up and grip both handles.",
+        "Pull the elbows down and back toward the ribs, then return with control."
+      ],
+      "image": "/machines/seated-row.svg"
     },
     {
       "code": "C01",
@@ -349,7 +463,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Face the pad and set the seat so the handles sit at shoulder height.",
+        "Keep a slight elbow bend and the chest against the pad.",
+        "Open the arms out to the sides until the rear delts squeeze, then return slowly."
+      ],
+      "image": "/machines/pec-deck.svg"
     },
     {
       "code": "C02",
@@ -368,7 +488,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the handles start at about shoulder height.",
+        "Keep the back on the pad and the wrists stacked over the elbows.",
+        "Press overhead until the arms are long, then lower to the start without bouncing."
+      ],
+      "image": "/machines/shoulder-press.svg"
     },
     {
       "code": "C03",
@@ -384,7 +510,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the pads sit against the outer upper arms.",
+        "Sit tall with the back on the pad and the shoulders down.",
+        "Raise the arms out to the sides to about shoulder height, then lower with control."
+      ],
+      "image": "/machines/shoulder-press.svg"
     },
     {
       "code": "C06",
@@ -404,7 +536,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Sit on a high-back bench with both feet planted.",
+        "Start with the dumbbells at shoulder height, palms facing forward.",
+        "Press overhead until the arms are long, then lower to the shoulders."
+      ],
+      "image": "/machines/shoulder-press.svg"
     },
     {
       "code": "C09",
@@ -420,7 +558,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 1.25,
-      "bar_kg": 10
+      "bar_kg": 10,
+      "setup_tips": [
+        "Stand tall with the EZ bar in an overhand grip, hands inside shoulder width.",
+        "Keep the bar close to the body and the elbows leading.",
+        "Pull the bar up to about chest height, then lower without swinging."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "C11",
@@ -436,7 +580,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Stand tall with a dumbbell in each hand at the sides, palms facing in.",
+        "Keep a slight elbow bend and avoid shrugging.",
+        "Raise the arms out to shoulder height, then lower slowly."
+      ],
+      "image": "/machines/shoulder-press.svg"
     },
     {
       "code": "C13",
@@ -452,7 +602,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Lie chest-down on an incline bench with a dumbbell in each hand.",
+        "Let the arms hang with a slight elbow bend.",
+        "Raise the weights out to the sides, then lower without swinging."
+      ],
+      "image": "/machines/shoulder-press.svg"
     },
     {
       "code": "C14",
@@ -468,7 +624,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 2.5,
-      "bar_kg": 0
+      "bar_kg": 0,
+      "setup_tips": [
+        "Lie chest-down on the pad with the arms hanging.",
+        "Take a wide overhand grip and keep the neck neutral.",
+        "Pull the elbows out and back, then lower until the arms are long."
+      ],
+      "image": "/machines/seated-row.svg"
     },
     {
       "code": "C15",
@@ -484,7 +646,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Hinge at the hips with a flat back and a dumbbell in each hand.",
+        "Keep a slight elbow bend and the palms facing each other.",
+        "Raise the arms out to the sides, then lower without standing up."
+      ],
+      "image": "/machines/pec-deck.svg"
     },
     {
       "code": "C16",
@@ -500,7 +668,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Stand tall with a dumbbell in each hand in front of the thighs.",
+        "Keep the elbows almost straight and the ribs down.",
+        "Raise one arm to shoulder height, lower it, then switch sides."
+      ],
+      "image": "/machines/shoulder-press.svg"
     },
     {
       "code": "C18",
@@ -516,7 +690,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Sit tall with the elbow tucked at the side and bent to 90 degrees.",
+        "Hold a light dumbbell with the forearm across the stomach.",
+        "Rotate the forearm outward, then return slowly without moving the elbow."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "C19",
@@ -532,7 +712,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Lie on your side with the top elbow bent 90 degrees and pinned to the ribs.",
+        "Hold a light dumbbell with the forearm across the stomach.",
+        "Rotate the forearm up toward the ceiling, then lower with control."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "C20",
@@ -548,7 +734,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Lie on your side with the bottom elbow bent 90 degrees and pinned to the ribs.",
+        "Hold a light dumbbell with the forearm pointing up.",
+        "Rotate the forearm down toward the floor, then return slowly."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "C21",
@@ -565,7 +757,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the handles sit at shoulder height with the arms long.",
+        "Keep the chest on the pad and the shoulders down.",
+        "Pull the handles back until the shoulder blades squeeze, then return with control."
+      ],
+      "image": "/machines/seated-row.svg"
     },
     {
       "code": "D01",
@@ -581,7 +779,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the upper arms rest fully on the pad.",
+        "Grip the handles with the palms up and the wrists straight.",
+        "Curl until the handles approach the shoulders, then lower to a full stretch."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "D02",
@@ -596,7 +800,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 1.25,
-      "bar_kg": 20
+      "bar_kg": 20,
+      "setup_tips": [
+        "Stand tall with the bar at the thighs, hands about shoulder width, palms up.",
+        "Keep the elbows pinned at the sides.",
+        "Curl the bar toward the shoulders, then lower until the arms are long."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "D04",
@@ -612,7 +822,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Stand tall with a dumbbell in each hand, palms forward, arms long.",
+        "Keep the elbows at the sides and the torso still.",
+        "Curl the weights toward the shoulders, then lower with control."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "D05",
@@ -628,7 +844,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Sit back on an incline bench with the arms hanging straight down.",
+        "Hold the dumbbells with palms forward and the shoulders on the pad.",
+        "Curl without swinging the upper arms, then lower to a full stretch."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "D06",
@@ -643,7 +865,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 1.25,
-      "bar_kg": 10
+      "bar_kg": 10,
+      "setup_tips": [
+        "Set the preacher pad so the armpits sit at the top of the pad.",
+        "Hold the EZ bar on the inner grips with the arms almost long.",
+        "Curl the bar up, then lower slowly without lifting the elbows off the pad."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "D07",
@@ -659,7 +887,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Rest the upper arm on the preacher pad with the armpit at the top.",
+        "Hold the dumbbell palm up and keep the wrist straight.",
+        "Curl the weight up, then lower until the arm is almost straight."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "D08",
@@ -675,7 +909,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Sit on a bench, brace the working elbow against the inner thigh.",
+        "Let the dumbbell hang with the palm facing up.",
+        "Curl the weight toward the shoulder, then lower to a full stretch."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "D10",
@@ -691,7 +931,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 1.25,
-      "bar_kg": 10
+      "bar_kg": 10,
+      "setup_tips": [
+        "Stand tall with the EZ bar in an overhand grip at the thighs.",
+        "Keep the elbows at the sides and the wrists straight.",
+        "Curl the bar up without swinging, then lower until the arms are long."
+      ],
+      "image": "/machines/curl.svg"
     },
     {
       "code": "D11",
@@ -707,7 +953,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the upper arms rest on the pad and the handles start near the shoulders.",
+        "Keep the elbows on the pad and the wrists straight.",
+        "Extend the arms until they are long, then return without letting the elbows lift."
+      ],
+      "image": "/machines/pushdown.svg"
     },
     {
       "code": "D14",
@@ -723,7 +975,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Hinge forward with a flat back and brace the free hand on a bench.",
+        "Pin the working elbow at the side, forearm hanging down.",
+        "Extend the arm back until it is long, then return without dropping the elbow."
+      ],
+      "image": "/machines/pushdown.svg"
     },
     {
       "code": "D16",
@@ -738,7 +996,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 1.25,
-      "bar_kg": 10
+      "bar_kg": 10,
+      "setup_tips": [
+        "Lie on a flat bench and hold the EZ bar above the chest, arms long.",
+        "Keep the upper arms still and the elbows pointing up.",
+        "Lower the bar toward the forehead, then extend back to the start."
+      ],
+      "image": "/machines/pushdown.svg"
     },
     {
       "code": "D17",
@@ -753,7 +1017,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 1.25,
-      "bar_kg": 10
+      "bar_kg": 10,
+      "setup_tips": [
+        "Sit tall on a bench with back support and hold the EZ bar overhead.",
+        "Keep the elbows pointing forward and close to the head.",
+        "Lower the bar behind the head, then extend the arms back up."
+      ],
+      "image": "/machines/pushdown.svg"
     },
     {
       "code": "D18",
@@ -769,7 +1039,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Sit or stand tall and hold one dumbbell overhead with both hands.",
+        "Keep the elbows pointing forward and the ribs down.",
+        "Lower the weight behind the head, then extend the arms back up."
+      ],
+      "image": "/machines/pushdown.svg"
     },
     {
       "code": "D20",
@@ -783,7 +1059,13 @@
       ],
       "secondary": [],
       "load_type": "bodyweight",
-      "step_kg": 2.5
+      "step_kg": 2.5,
+      "setup_tips": [
+        "Place the hands on one bench behind you and the heels on a second bench.",
+        "Keep the hips close to the hand bench and the shoulders down.",
+        "Lower until the elbows reach about 90 degrees, then press back up."
+      ],
+      "image": "/machines/bodyweight.svg"
     },
     {
       "code": "D21",
@@ -799,7 +1081,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat and chest pad so the upper arms stay supported.",
+        "Grip the handles with the wrists straight.",
+        "Extend the arms fully, then return until the elbows are bent without lifting the chest."
+      ],
+      "image": "/machines/pushdown.svg"
     },
     {
       "code": "E01",
@@ -818,7 +1106,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the seat so the knees start bent near 90 degrees with the feet on the platform.",
+        "Place the feet about hip width and keep the lower back on the pad.",
+        "Press until the legs are long without locking the knees, then return with control."
+      ],
+      "image": "/machines/leg-press.svg"
     },
     {
       "code": "E04",
@@ -834,7 +1128,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Set the back pad so the knees line up with the machine pivot.",
+        "Hook the ankles behind the lower pad and hold the side handles.",
+        "Extend the legs until they are long, then lower slowly without slamming the stack."
+      ],
+      "image": "/machines/squat-machine.svg"
     },
     {
       "code": "E05",
@@ -850,7 +1150,13 @@
       "load_type": "stack",
       "step_kg": 5,
       "min_kg": 5,
-      "max_kg": 120
+      "max_kg": 120,
+      "setup_tips": [
+        "Lie face down so the knees sit just off the pad and the ankles rest under the roller.",
+        "Hold the handles and keep the hips pressed into the bench.",
+        "Curl the heels toward the glutes, then lower until the legs are almost straight."
+      ],
+      "image": "/machines/squat-machine.svg"
     },
     {
       "code": "E08",
@@ -866,7 +1172,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 2.5,
-      "bar_kg": 0
+      "bar_kg": 0,
+      "setup_tips": [
+        "Sit with the lower back on the pad and the feet about hip width on the platform.",
+        "Unlock the sled with the handles and keep the knees tracking over the toes.",
+        "Lower until the knees are bent near 90 degrees, then press without locking out hard."
+      ],
+      "image": "/machines/leg-press.svg"
     },
     {
       "code": "E14",
@@ -882,7 +1194,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 2.5,
-      "bar_kg": 0
+      "bar_kg": 0,
+      "setup_tips": [
+        "Set the shoulders under the pads and place the feet about hip width on the platform.",
+        "Keep the back against the pad and the knees tracking over the toes.",
+        "Squat down to a comfortable depth, then press back up without locking the knees."
+      ],
+      "image": "/machines/squat-machine.svg"
     },
     {
       "code": "E16",
@@ -897,7 +1215,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 2.5,
-      "bar_kg": 0
+      "bar_kg": 0,
+      "setup_tips": [
+        "Sit with the balls of the feet on the platform and the pad on the lower thighs.",
+        "Let the heels drop for a stretch at the bottom.",
+        "Raise the heels as high as you can, pause, then lower with control."
+      ],
+      "image": "/machines/squat-machine.svg"
     },
     {
       "code": "E17",
@@ -912,7 +1236,13 @@
       "secondary": [],
       "load_type": "plates_per_side",
       "step_kg": 2.5,
-      "bar_kg": 0
+      "bar_kg": 0,
+      "setup_tips": [
+        "Sit on the 45 degree sled with only the balls of the feet on the lower platform.",
+        "Keep the legs almost straight and the knees soft.",
+        "Press through the toes to raise the heels, then lower into a calf stretch."
+      ],
+      "image": "/machines/leg-press.svg"
     },
     {
       "code": "F11",
@@ -928,7 +1258,13 @@
       "load_type": "dumbbell_each",
       "step_kg": 2,
       "min_kg": 2,
-      "max_kg": 50
+      "max_kg": 50,
+      "setup_tips": [
+        "Stand tall with a dumbbell in one hand at the side.",
+        "Keep the hips still and avoid twisting.",
+        "Bend sideways toward the weighted side, then return to upright."
+      ],
+      "image": "/machines/bodyweight.svg"
     },
     {
       "code": "F12",
@@ -942,7 +1278,13 @@
       ],
       "secondary": [],
       "load_type": "bodyweight",
-      "step_kg": 2.5
+      "step_kg": 2.5,
+      "setup_tips": [
+        "Hook the feet under the decline bench pads and lie back with the knees bent.",
+        "Cross the arms on the chest or hold them lightly by the head.",
+        "Curl the ribs toward the hips, then lower until the shoulder blades touch the bench."
+      ],
+      "image": "/machines/bodyweight.svg"
     },
     {
       "code": "F17",
@@ -958,7 +1300,13 @@
         "hip flexors"
       ],
       "load_type": "bodyweight",
-      "step_kg": 2.5
+      "step_kg": 2.5,
+      "setup_tips": [
+        "Rest the forearms on the pads and grip the handles, back against the pad.",
+        "Start with the legs hanging and the shoulders down.",
+        "Raise the knees or straight legs toward hip height, then lower without swinging."
+      ],
+      "image": "/machines/bodyweight.svg"
     },
     {
       "code": "F20",
@@ -972,7 +1320,13 @@
       ],
       "secondary": [],
       "load_type": "bodyweight",
-      "step_kg": 2.5
+      "step_kg": 2.5,
+      "setup_tips": [
+        "Hook the feet on the decline bench and lie back with the knees bent.",
+        "Place one hand lightly by the head and rotate the opposite shoulder toward the hip.",
+        "Crunch up and across, then lower with control before switching sides."
+      ],
+      "image": "/machines/bodyweight.svg"
     },
     {
       "code": "G01",
@@ -991,7 +1345,13 @@
       ],
       "load_type": "bodyweight",
       "step_kg": 1,
-      "note": "Log time, speed and calories. Pace and distance are shown from those."
+      "note": "Log time, speed and calories. Pace and distance are shown from those.",
+      "setup_tips": [
+        "Clip the safety key to your clothes and stand on the side rails before starting the belt.",
+        "Start at an easy walk, then raise speed or incline once you feel balanced.",
+        "Keep a tall posture, look ahead, and step onto the rails before stopping."
+      ],
+      "image": "/machines/treadmill.svg"
     }
   ]
 }

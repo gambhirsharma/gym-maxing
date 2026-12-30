@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { UserData, resolveToken, takeEstimate, userFromJwt } from './data'
 import { FoodError, estimateMeal, parseMeal } from './food'
+import { identifyMachine, parseMachinePhoto } from './machine'
 import { createMcpServer } from './tools'
 
 /**
@@ -11,10 +12,11 @@ import { createMcpServer } from './tools'
  *
  *   GET  /api/health  liveness check
  *   POST /api/food/estimate  meal photo or description to calories; `Authorization: Bearer <the user's session JWT>`
+ *   POST /api/machine/identify  machine photo to catalog matches; same auth. Photos are not stored.
  *   POST /api/mcp     MCP over Streamable HTTP, stateless; `Authorization: Bearer gmx_…` (a token from Account → AI assistants)
  */
 
-const MAX_BODY = 1_000_000
+const MAX_BODY = 2_500_000
 
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers })
@@ -78,6 +80,20 @@ const NATIVE_ORIGINS = new Set(['https://localhost', 'capacitor://localhost'])
 
 const DAILY_ESTIMATES = Number(process.env.FOOD_DAILY_LIMIT) || 40
 
+async function nativeCors(req: IncomingMessage, res: ServerResponse) {
+  const { origin } = req.headers
+  if (origin && NATIVE_ORIGINS.has(origin)) {
+    res.setHeader('access-control-allow-origin', origin)
+    res.setHeader('vary', 'Origin')
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type' })
+      res.end()
+      return true
+    }
+  }
+  return false
+}
+
 async function handleEstimate(req: IncomingMessage, res: ServerResponse) {
   const { origin } = req.headers
   if (origin && NATIVE_ORIGINS.has(origin)) {
@@ -105,11 +121,31 @@ async function handleEstimate(req: IncomingMessage, res: ServerResponse) {
   }
 }
 
+async function handleIdentify(req: IncomingMessage, res: ServerResponse) {
+  if (await nativeCors(req, res)) return
+  if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed.' }, { allow: 'POST' })
+  try {
+    const token = bearer(req)
+    const userId = token ? await userFromJwt(token) : null
+    if (!userId) throw new FoodError(401, 'You’ve been signed out. Sign in again to identify a machine.')
+    const photo = parseMachinePhoto(await readJson(req))
+    if (!(await takeEstimate(userId, DAILY_ESTIMATES))) {
+      throw new FoodError(429, 'You’ve reached today’s limit for AI photo checks. Pick the machine by hand.')
+    }
+    return send(res, 200, await identifyMachine(photo))
+  } catch (err) {
+    const status = (err as { status?: number }).status ?? 500
+    if (status === 500) console.error('[machine]', err)
+    return send(res, status, { error: status === 500 ? 'Something went wrong. Please try again.' : (err as Error).message })
+  }
+}
+
 export const app = createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', 'http://localhost').pathname.replace(/\/+$/, '')
   try {
     if (path === '/api/health') return send(res, 200, { ok: true })
     if (path === '/api/food/estimate') return await handleEstimate(req, res)
+    if (path === '/api/machine/identify') return await handleIdentify(req, res)
     if (path === '/api/mcp') return await handleMcp(req, res)
     return send(res, 404, { error: 'Not found' })
   } catch (err) {

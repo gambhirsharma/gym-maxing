@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CaretDown, Check, CheckCircle, Flag, Moon, X } from '@phosphor-icons/react'
+import { Camera, CaretDown, Check, CheckCircle, Flag, Microphone, Moon, X } from '@phosphor-icons/react'
 import { loadProfile, type Units } from '../account/profile'
 import { DayExtras } from '../log/DayExtras'
 import { DateStrip } from '../log/DateStrip'
@@ -9,18 +9,23 @@ import { localLatestWeight, type WorkoutStore } from '../log/store'
 import { SyncBanner } from '../log/SyncBanner'
 import { EXERCISE_BY_CODE, REGION_LABEL, type RegionId } from '../muscles'
 import { todayISO, type DayPlan, type Overrides, type WeekPlan } from '../plan'
-import { targetLabel } from '../log/cardio'
+import { DEFAULT_SPEED_KMH, estimateCalories, targetLabel } from '../log/cardio'
 import { targetFor, type Target, type Targets } from '../log/targets'
 import type { Progress } from './progress'
 import { BodyWeightStep, ConfirmEnd, ConfirmRemove } from './SessionSheets'
 import { SetCounter, type SetActions } from './SetCounter'
 import { keepAwake } from '../native'
+import { MachineCard } from '../MachineCard'
+import { MachineSnap } from './MachineSnap'
+import { VoiceLog } from './VoiceLog'
+import { WorkoutTimer } from './WorkoutTimer'
+import type { VoiceSet } from './voiceParse'
 import './workout.css'
 
 type Undo = { label: string; run: () => Promise<string | null> }
 
 /** Full-screen workout: what to train on the date, one card per machine, and progress against the plan. */
-export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, progress, sets, targets, onTarget, store, actions, syncError, onSignIn, onAddExercise, onRemoveExercise, onEndSession, sessionEnded, userId, onClose, embedded }: {
+export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, progress, sets, allSets, targets, onTarget, store, actions, syncError, onSignIn, onAddExercise, onRemoveExercise, onEndSession, sessionEnded, userId, onClose, embedded }: {
   date: string
   onDate: (d: string) => void
   plan: WeekPlan
@@ -30,6 +35,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   muscles: RegionId[]
   progress: Progress
   sets: LoggedSet[]
+  allSets?: LoggedSet[]
   targets: Targets
   onTarget: (code: string, t: Target) => void
   store: WorkoutStore | null
@@ -55,6 +61,9 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   const [ending, setEnding] = useState(false)
   const [endError, setEndError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [restSignal, setRestSignal] = useState(0)
+  const [snap, setSnap] = useState(false)
+  const [voice, setVoice] = useState(false)
   const list = useRef<HTMLUListElement>(null)
   useEffect(() => {
     setOpen(null)
@@ -66,10 +75,22 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   }, [date])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !sheet && !removing && onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || sheet || removing) return
+      if (snap) {
+        setSnap(false)
+        return
+      }
+      if (voice) {
+        setVoice(false)
+        return
+      }
+      if (document.querySelector('.pose-overlay')) return
+      onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, sheet, removing])
+  }, [onClose, sheet, removing, snap, voice])
 
   useEffect(() => {
     if (open) list.current?.querySelector(`[data-code="${open}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
@@ -120,6 +141,62 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
     else setSheet(null)
   }
 
+  const previousDay = [...new Set((allSets ?? sets).map((s) => s.performed_on).filter((d) => d < date))].sort().at(-1)
+  const lastSession = previousDay
+    ? (allSets ?? sets).filter((s) => s.performed_on === previousDay).map((s) => ({ exercise_code: s.exercise_code, reps: s.reps, weight_kg: s.weight_kg }))
+    : null
+  const openLast = (open ? sets.filter((s) => s.exercise_code === open).at(-1) : null) ?? sets.at(-1) ?? null
+
+  const openMachine = (code: string) => {
+    if (!dayPlan.exercises.includes(code)) onAddExercise(code)
+    setOpen(code)
+    setSnap(false)
+  }
+
+  const logVoice = async (rows: VoiceSet[]) => {
+    setActionError(null)
+    const nextIndex = new Map<string, number>()
+    for (const set of sets) {
+      nextIndex.set(set.exercise_code, Math.max(nextIndex.get(set.exercise_code) ?? 0, set.set_index))
+    }
+    let weightKg = lastKg
+    if (weightKg == null && store) {
+      const [{ rows: weights }, profile] = await Promise.all([
+        store.loadBodyWeights(),
+        userId ? loadProfile(userId) : Promise.resolve({ profile: null, error: null }),
+      ])
+      weightKg = latestBodyWeight(weights)?.weight_kg ?? profile.profile?.weight_kg ?? (store.kind === 'local' ? await localLatestWeight() : null)
+    }
+    for (const row of rows) {
+      const count = row.setsCount ?? 1
+      for (let i = 0; i < count; i++) {
+        const cardio = row.exercise_code.startsWith('G')
+        const minutes = cardio ? (row.reps ?? 0) : undefined
+        const speed = cardio ? DEFAULT_SPEED_KMH : undefined
+        const setIndex = (nextIndex.get(row.exercise_code) ?? 0) + 1
+        nextIndex.set(row.exercise_code, setIndex)
+        const result = await actions.add({
+          performed_on: date,
+          exercise_code: row.exercise_code,
+          set_index: setIndex,
+          reps: cardio ? 0 : (row.reps ?? 0),
+          weight_kg: cardio ? 0 : row.weight_kg,
+          duration_min: minutes,
+          speed_kmh: speed,
+          calories: cardio && minutes && speed && weightKg ? estimateCalories(minutes, speed, weightKg) : undefined,
+        })
+        if (result.error) {
+          setActionError(result.error)
+          return result.error
+        }
+      }
+      if (!dayPlan.exercises.includes(row.exercise_code)) onAddExercise(row.exercise_code)
+    }
+    setVoice(false)
+    setRestSignal((n) => n + 1)
+    return null
+  }
+
   const remove = async (code: string, deleteSets: boolean) => {
     const ex = EXERCISE_BY_CODE.get(code)
     setRemoving(null)
@@ -153,6 +230,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
           </button>
           )}
         </div>
+        <WorkoutTimer date={date} today={todayISO()} restSignal={restSignal} />
         {codes.length > 0 && (
           <>
             <div
@@ -179,6 +257,24 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
         <SyncBanner store={store} onSignIn={onSignIn} />
         {syncError && <p className="form-msg error" role="alert">{syncError}</p>}
         {actionError && <p className="form-msg error" role="alert">{actionError}</p>}
+        <div className="workout-tools">
+          <button type="button" className="btn-quiet" onClick={() => setSnap(true)}>
+            <Camera size={16} aria-hidden /> Snap machine
+          </button>
+          <button type="button" className="btn-quiet" onClick={() => setVoice(true)}>
+            <Microphone size={16} aria-hidden /> Voice log
+          </button>
+        </div>
+        {voice && (
+          <VoiceLog
+            plannedCodes={codes}
+            currentExercise={open}
+            lastSession={lastSession}
+            lastSet={openLast ? { exercise_code: openLast.exercise_code, reps: openLast.reps, weight_kg: openLast.weight_kg } : null}
+            onCancel={() => setVoice(false)}
+            onConfirm={(rows) => logVoice(rows)}
+          />
+        )}
 
         {muscles.length > 0 && (
           <section>
@@ -239,6 +335,9 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
                       <X className="icon" size={18} aria-hidden />
                     </button>
                   </div>
+                  {isOpen && (
+                    <MachineCard exercise={ex} />
+                  )}
                   {isOpen && store && (
                     <SetCounter
                       key={`${store.kind}:${date}`}
@@ -250,6 +349,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
                       onTarget={(t) => onTarget(code, t)}
                       actions={actions}
                       onNext={next ? () => setOpen(next) : null}
+                      onRest={() => setRestSignal((n) => n + 1)}
                     />
                   )}
                 </li>
@@ -300,6 +400,15 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
           onSave={(kg) => void finish(kg)}
         />
       )}
+      {snap && (
+        <MachineSnap
+          signedIn={Boolean(userId)}
+          onSignIn={onSignIn}
+          onPick={openMachine}
+          onClose={() => setSnap(false)}
+        />
+      )}
+
       {removing && (
         <ConfirmRemove
           name={EXERCISE_BY_CODE.get(removing)?.name_en ?? 'this machine'}

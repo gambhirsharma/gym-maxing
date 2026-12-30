@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { SESSION_ENDED, UNREACHABLE } from '../account/backend'
 import { foodOn, upsertFood, type FoodEntry } from '../food/food'
 import type { Overrides, PlanOverride, WeekPlan } from '../plan'
-import { sortBodyWeights, upsertBodyWeight, type BodyWeight } from './bodyWeight'
+import { normalizeBodyWeight, sortBodyWeights, upsertBodyWeight, type BodyWeight } from './bodyWeight'
 import type { LoggedSet } from './load'
 import { SET_GONE, newSet, type CloudStore, type WorkoutStore } from './store'
 import type { Targets } from './targets'
@@ -383,9 +383,15 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
       return set ? enqueue(`set:${id}`, { op: 'delete', set }) : null
     },
     async allSets() {
-      const { sets, error } = await cloud.allSets()
-      if (error) return { sets, error }
-      const all: Cache = { sets }
+      const { sets, error } = await within(cloud.allSets(), { sets: [] as LoggedSet[], error: UNREACHABLE })
+      if (error) {
+        const all: Cache = { ...cache, sets: cache.sets ?? [] }
+        outbox().forEach((e) => apply(all, e))
+        return { sets: all.sets, error }
+      }
+      cache.sets = sets
+      saveCache()
+      const all: Cache = { ...cache, sets }
       outbox().forEach((e) => apply(all, e))
       return { sets: all.sets, error: null }
     },
@@ -398,7 +404,11 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
       const error = await load(() => cloud.loadBodyWeights(), (r) => { cache.bodyWeights = r.rows })
       return { rows: sortBodyWeights(view().bodyWeights ?? []), error: other(error) }
     },
-    saveBodyWeight: async (row) => enqueue(`bodyWeight:${row.measured_on}`, { op: 'bodyWeight', row }),
+    saveBodyWeight: async (row) => {
+      const weight_kg = normalizeBodyWeight(row.weight_kg)
+      if (weight_kg == null) return 'Enter a weight between 20 and 400 kg.'
+      return enqueue(`bodyWeight:${row.measured_on}`, { op: 'bodyWeight', row: { measured_on: row.measured_on, weight_kg } })
+    },
     async foodOn(date) {
       const error = await load(() => cloud.foodOn(date), (r) => {
         cache.food = [...(cache.food ?? []).filter((f) => f.eaten_on !== date), ...r.entries]

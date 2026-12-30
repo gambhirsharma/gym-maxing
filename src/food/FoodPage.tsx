@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, CaretLeft, CaretRight, PencilSimple, Sparkle, Trash, X } from '@phosphor-icons/react'
+import { Camera, CaretLeft, CaretRight, PencilSimple, Plus, Sparkle, Trash, X } from '@phosphor-icons/react'
 import { SyncBanner } from '../log/SyncBanner'
+import { latestBodyWeight } from '../log/bodyWeight'
 import { useSync } from '../log/offline'
 import type { WorkoutStore } from '../log/store'
 import { addDays, fromISODate, todayISO } from '../plan'
-import { estimateMeal, preparePhoto } from './estimate'
+import { estimateMeal, loadTargetProfile, preparePhoto } from './estimate'
+import { keepPhotosEnabled, saveMealPhoto } from '../photos/store'
 import {
-  DESCRIPTION_MAX, GOAL_MAX, GOAL_MIN, NAME_MAX, NUTRIENTS, cleanNutrition, normalizeGoal, sumNutrition, upsertFood,
+  DESCRIPTION_MAX, ESTIMATE_DISCLAIMER, GOAL_MAX, GOAL_MIN, NAME_MAX, NUTRIENTS, blankItem, cleanNutrition,
+  formatPortionGrams, normalizeGoal, parsePortionGrams, scaleNutrition, sumNutrition, upsertFood,
   type EstimatedItem, type FoodEntry, type FoodSource, type Nutrition,
 } from './food'
+import { defaultFoodTargets, proteinTarget } from './targets'
 import './food.css'
 
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
@@ -17,19 +21,70 @@ const LABEL: Record<keyof Nutrition, string> = {
 }
 
 /** A meal being checked before it is saved. Numbers stay text while they are typed. */
+type ItemDraft = {
+  name: string
+  portion: string
+  grams: string | null
+  baseGrams: number | null
+  base: Nutrition
+  amounts: Record<keyof Nutrition, string>
+}
+
 type Draft = {
   id: string | null
   created_at: string | null
   source: FoodSource
   name: string
   amounts: Record<keyof Nutrition, string>
-  items: EstimatedItem[]
+  items: ItemDraft[]
   note: string
 }
 
 const toText = (n: Nutrition) =>
   Object.fromEntries(NUTRIENTS.map((k) => [k, String(n[k])])) as Record<keyof Nutrition, string>
 const BLANK = { calories: '', protein_g: '', carbs_g: '', fat_g: '' }
+const parseAmounts = (amounts: Record<keyof Nutrition, string>) =>
+  Object.fromEntries(NUTRIENTS.map((k) => [k, amounts[k].replace(',', '.')]))
+const PROTEIN_KEY = 'gymmaxing.proteinGoal'
+const PROTEIN_MIN = 40
+const PROTEIN_MAX = 400
+function normalizeProteinGoal(raw: unknown): number | null {
+  if (raw == null || raw === '') return null
+  const n = Math.round(Number(raw))
+  return n >= PROTEIN_MIN && n <= PROTEIN_MAX ? n : null
+}
+
+const toItemDraft = (item: EstimatedItem): ItemDraft => {
+  const grams = parsePortionGrams(item.portion)
+  const base = cleanNutrition(item)
+  return {
+    name: item.name,
+    portion: item.portion,
+    grams: grams == null ? null : String(grams),
+    baseGrams: grams,
+    base,
+    amounts: toText(base),
+  }
+}
+
+const fromItemDraft = (item: ItemDraft): EstimatedItem => ({
+  name: item.name.trim().slice(0, 80),
+  portion: item.grams != null && item.grams.trim() !== '' && Number(item.grams.replace(',', '.')) > 0
+    ? formatPortionGrams(Number(item.grams.replace(',', '.')))
+    : item.portion,
+  ...cleanNutrition(parseAmounts(item.amounts)),
+})
+
+const itemsNutrition = (items: ItemDraft[]) => sumNutrition(items.map(fromItemDraft))
+
+const withItems = (draft: Draft, items: ItemDraft[]): Draft => {
+  if (!items.length) return { ...draft, items }
+  const sum = cleanNutrition(itemsNutrition(items))
+  const empty = NUTRIENTS.every((k) => sum[k] === 0)
+  if (empty && draft.amounts.calories.trim() !== '') return { ...draft, items }
+  return { ...draft, items, amounts: toText(sum) }
+}
+
 const manualDraft = (name = ''): Draft =>
   ({ id: null, created_at: null, source: 'manual', name: name.slice(0, NAME_MAX), amounts: BLANK, items: [], note: '' })
 
@@ -48,25 +103,38 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
 }) {
   const { epoch } = useSync(store)
   const [entries, setEntries] = useState<FoodEntry[]>([])
+  const [entriesReady, setEntriesReady] = useState(false)
   const [goal, setGoal] = useState<number | null>(null)
   const [goalText, setGoalText] = useState<string | null>(null)
+  const [proteinGoal, setProteinGoal] = useState<number | null>(null)
+  const [suggestedKcal, setSuggestedKcal] = useState<number | null>(null)
   const [description, setDescription] = useState('')
   const [photo, setPhoto] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [proteinText, setProteinText] = useState<string | null>(null)
   const request = useRef<AbortController | null>(null)
   const review = useRef<HTMLFormElement>(null)
 
   useEffect(() => () => request.current?.abort(), [])
 
-  useEffect(() => setEntries([]), [store, date])
+  useEffect(() => {
+    setEntries([])
+    setEntriesReady(false)
+    setDraft(null)
+    setDescription('')
+    setPhoto(null)
+    setError(null)
+  }, [store, date])
   useEffect(() => {
     if (!store) return
     let alive = true
     store.foodOn(date).then((r) => {
       if (!alive) return
       setEntries(r.entries)
+      setEntriesReady(true)
       if (r.error) setError(r.error)
     })
     return () => {
@@ -85,6 +153,30 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
       alive = false
     }
   }, [store, epoch])
+  useEffect(() => {
+    if (!store) {
+      setProteinGoal(null)
+      setSuggestedKcal(null)
+      return
+    }
+    let alive = true
+    Promise.all([
+      store.loadBodyWeights(),
+      signedIn ? loadTargetProfile() : Promise.resolve(null),
+    ]).then(([weights, profile]) => {
+      if (!alive) return
+      const loggedKg = latestBodyWeight(weights.rows)?.weight_kg ?? null
+      const weight = profile?.weight_kg ?? loggedKg
+      const merged = profile ? { ...profile, weight_kg: weight } : weight != null ? { weight_kg: weight } : null
+      const targets = merged ? defaultFoodTargets(merged) : null
+      setSuggestedKcal(targets?.calories ?? null)
+      const savedProtein = normalizeProteinGoal(localStorage.getItem(PROTEIN_KEY))
+      setProteinGoal(savedProtein ?? targets?.protein_g ?? proteinTarget(weight))
+    })
+    return () => {
+      alive = false
+    }
+  }, [store, signedIn, epoch])
 
   const reviewing = draft != null
   useEffect(() => {
@@ -120,7 +212,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
       source: photo ? 'photo' : 'text',
       name: result.name,
       amounts: toText(cleanNutrition(sumNutrition(result.items))),
-      items: result.items,
+      items: result.items.map(toItemDraft),
       note: result.note,
     })
   }
@@ -130,17 +222,72 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
     setBusy(false)
   }
 
+  const patchItem = (index: number, next: ItemDraft) => {
+    if (!draft) return
+    setDraft(withItems(draft, draft.items.map((item, i) => (i === index ? next : item))))
+  }
+
+  const setItemGrams = (index: number, gramsText: string) => {
+    if (!draft) return
+    const item = draft.items[index]
+    const next: ItemDraft = { ...item, grams: gramsText }
+    const grams = parsePortionGrams(gramsText) ?? Number(gramsText.replace(',', '.'))
+    if (item.baseGrams && Number.isFinite(grams) && grams > 0) {
+      const scaled = scaleNutrition(item.base, grams / item.baseGrams)
+      next.portion = formatPortionGrams(grams)
+      next.amounts = toText(scaled)
+    }
+    patchItem(index, next)
+  }
+
+  const setItemPortion = (index: number, portion: string) => {
+    if (!draft) return
+    const item = draft.items[index]
+    patchItem(index, { ...item, portion, grams: null, baseGrams: null })
+  }
+
+  const commitItemPortion = (index: number) => {
+    if (!draft) return
+    const item = draft.items[index]
+    const grams = parsePortionGrams(item.portion)
+    if (grams == null) return
+    patchItem(index, {
+      ...item,
+      portion: formatPortionGrams(grams),
+      grams: String(grams),
+      baseGrams: grams,
+      base: cleanNutrition(parseAmounts(item.amounts)),
+    })
+  }
+
+  const setItemAmount = (index: number, key: keyof Nutrition, value: string) => {
+    if (!draft) return
+    const item = draft.items[index]
+    const amounts = { ...item.amounts, [key]: value }
+    const grams = item.grams != null ? Number(item.grams.replace(',', '.')) : NaN
+    patchItem(index, {
+      ...item,
+      amounts,
+      base: cleanNutrition(parseAmounts(amounts)),
+      baseGrams: Number.isFinite(grams) && grams > 0 ? grams : item.baseGrams,
+    })
+  }
+
   const removeItem = (index: number) => {
     if (!draft) return
-    const items = draft.items.filter((_, i) => i !== index)
-    setDraft({ ...draft, items, amounts: toText(cleanNutrition(sumNutrition(items))) })
+    setDraft(withItems(draft, draft.items.filter((_, i) => i !== index)))
+  }
+
+  const addItem = () => {
+    if (!draft) return
+    setDraft(withItems(draft, [...draft.items, toItemDraft(blankItem())]))
   }
 
   const save = async () => {
-    if (!store || !draft) return
+    if (!store || !draft || saving) return
     const name = draft.name.trim()
     if (!name || draft.amounts.calories.trim() === '') return setError('Enter a name and the calories.')
-    const amounts = Object.fromEntries(NUTRIENTS.map((k) => [k, draft.amounts[k].replace(',', '.')]))
+    const amounts = parseAmounts(draft.amounts)
     const entry: FoodEntry = {
       ...cleanNutrition(amounts),
       id: draft.id ?? crypto.randomUUID(),
@@ -149,14 +296,32 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
       source: draft.source,
       created_at: draft.created_at ?? new Date().toISOString(),
     }
-    const failed = await store.saveFood(entry)
-    setError(failed)
-    if (failed) return
-    setEntries((all) => upsertFood(all, entry))
-    setDraft(null)
-    if (!draft.id) {
-      setDescription('')
-      setPhoto(null)
+    setSaving(true)
+    try {
+      const failed = await store.saveFood(entry)
+      setError(failed)
+      if (failed) return
+      setEntries((all) => upsertFood(all, entry))
+      if (photo && keepPhotosEnabled()) {
+        try {
+          await saveMealPhoto({
+            id: crypto.randomUUID(),
+            eaten_on: date,
+            meal: null,
+            created_at: entry.created_at,
+            jpeg: photo,
+          })
+        } catch {
+          setError('The meal was saved, but the photo copy could not be kept on this device.')
+        }
+      }
+      setDraft(null)
+      if (!draft.id) {
+        setDescription('')
+        setPhoto(null)
+      }
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -178,6 +343,16 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
     if (failed) return
     setGoal(next)
     setGoalText(null)
+  }
+
+  const saveProtein = () => {
+    if (proteinText == null) return
+    const next = normalizeProteinGoal(proteinText.trim())
+    if (proteinText.trim() && next == null) return setError(`Choose a protein goal between ${PROTEIN_MIN} and ${PROTEIN_MAX} g.`)
+    if (next == null) localStorage.removeItem(PROTEIN_KEY)
+    else localStorage.setItem(PROTEIN_KEY, String(next))
+    setProteinGoal(next)
+    setProteinText(null)
   }
 
   const goTo = (d: string) => {
@@ -203,7 +378,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
             <form className="food-goal" onSubmit={(e) => { e.preventDefault(); void saveGoal() }}>
               <label className="food-field">
                 <span>Daily goal (kcal)</span>
-                <input inputMode="numeric" value={goalText} placeholder="e.g. 2200" autoFocus onChange={(e) => setGoalText(e.target.value)} />
+                <input inputMode="numeric" value={goalText} placeholder={suggestedKcal ? `e.g. ${suggestedKcal}` : 'e.g. 2200'} autoFocus onChange={(e) => setGoalText(e.target.value)} />
               </label>
               <button className="btn-quiet" type="button" onClick={() => setGoalText(null)}>Cancel</button>
               <button className="btn-quiet accent" type="submit">Save</button>
@@ -217,14 +392,39 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
               <p className="muted food-left">{left >= 0 ? `${left} kcal left` : `${-left} kcal over your goal`}</p>
             </>
           )}
+          {goal == null && suggestedKcal != null && (
+            <p className="muted food-left">
+              Suggested daily target: {suggestedKcal} kcal.
+              {' '}
+              <button type="button" className="pill" onClick={() => { setGoalText(String(suggestedKcal)) }}>Use this goal</button>
+            </p>
+          )}
+          {proteinText == null ? (
+            <button type="button" className="pill" onClick={() => setProteinText(proteinGoal != null ? String(proteinGoal) : '')}>
+              <PencilSimple size={14} aria-hidden /> {proteinGoal != null ? 'Protein goal' : 'Set protein goal'}
+            </button>
+          ) : (
+            <form className="food-goal" onSubmit={(e) => { e.preventDefault(); saveProtein() }}>
+              <label className="food-field">
+                <span>Daily protein (g)</span>
+                <input inputMode="numeric" value={proteinText} placeholder="e.g. 140" autoFocus onChange={(e) => setProteinText(e.target.value)} />
+              </label>
+              <button className="btn-quiet" type="button" onClick={() => setProteinText(null)}>Cancel</button>
+              <button className="btn-quiet accent" type="submit">Save</button>
+            </form>
+          )}
           {burnedKcal != null && burnedKcal > 0 && (
             <p className="muted food-left">Treadmill today: {burnedKcal} kcal. Net {total.calories - burnedKcal} kcal.</p>
           )}
           <div className="food-macros">
-            <div><b>{total.protein_g} g</b><span>Protein</span></div>
+            <div>
+              <b>{total.protein_g} g</b>
+              <span>{proteinGoal != null ? `Protein of ${proteinGoal} g` : 'Protein'}</span>
+            </div>
             <div><b>{total.carbs_g} g</b><span>Carbs</span></div>
             <div><b>{total.fat_g} g</b><span>Fat</span></div>
           </div>
+          <p className="muted food-note">{ESTIMATE_DISCLAIMER}</p>
         </section>
 
         {error && <p className="form-msg error" role="alert">{error}</p>}
@@ -232,19 +432,66 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
         {draft ? (
           <form className="food-card" ref={review} onSubmit={(e) => { e.preventDefault(); void save() }}>
             <h3>{draft.id ? 'Edit meal' : draft.source === 'manual' ? 'Add a meal' : 'Check the estimate'}</h3>
+            {draft.source !== 'manual' && <p className="muted food-note">{ESTIMATE_DISCLAIMER}</p>}
             {draft.items.length > 0 && (
               <ul className="food-items">
                 {draft.items.map((item, i) => (
-                  <li key={`${item.name}-${i}`}>
-                    <span><b>{item.name}</b><small className="muted">{item.portion}</small></span>
-                    <span className="food-kcal">{item.calories} kcal</span>
-                    <button type="button" className="round" aria-label={`Remove ${item.name}`} disabled={draft.items.length === 1} onClick={() => removeItem(i)}>
-                      <X size={16} aria-hidden />
-                    </button>
+                  <li key={`item-${i}`} className="food-item">
+                    <div className="food-item-head">
+                      <label className="food-field">
+                        <span>Item</span>
+                        <input
+                          value={item.name}
+                          maxLength={80}
+                          placeholder="Food name"
+                          onChange={(e) => patchItem(i, { ...item, name: e.target.value })}
+                        />
+                      </label>
+                      <button type="button" className="round" aria-label={`Remove ${item.name || 'item'}`} onClick={() => removeItem(i)}>
+                        <X size={16} aria-hidden />
+                      </button>
+                    </div>
+                    {item.grams != null ? (
+                      <label className="food-field">
+                        <span>Grams</span>
+                        <input
+                          inputMode="decimal"
+                          value={item.grams}
+                          onChange={(e) => setItemGrams(i, e.target.value)}
+                        />
+                      </label>
+                    ) : (
+                      <label className="food-field">
+                        <span>Portion</span>
+                        <input
+                          value={item.portion}
+                          maxLength={60}
+                          placeholder="e.g. 1 slice or 150 g"
+                          onChange={(e) => setItemPortion(i, e.target.value)}
+                          onBlur={() => commitItemPortion(i)}
+                        />
+                      </label>
+                    )}
+                    <div className="food-amounts">
+                      {NUTRIENTS.map((k) => (
+                        <label className="food-field" key={k}>
+                          <span>{LABEL[k]}</span>
+                          <input
+                            inputMode="decimal"
+                            value={item.amounts[k]}
+                            placeholder="0"
+                            onChange={(e) => setItemAmount(i, k, e.target.value)}
+                          />
+                        </label>
+                      ))}
+                    </div>
                   </li>
                 ))}
               </ul>
             )}
+            <button className="btn-quiet" type="button" onClick={addItem}>
+              <Plus className="icon" size={18} aria-hidden /> Add item
+            </button>
             {draft.note && <p className="muted food-note">{draft.note}</p>}
             <label className="food-field">
               <span>Name</span>
@@ -265,7 +512,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
             </div>
             <div className="food-actions">
               <button className="btn-quiet" type="button" onClick={() => setDraft(null)}>Cancel</button>
-              <button className="btn-quiet accent" type="submit">Save meal</button>
+              <button className="btn-quiet accent" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save meal'}</button>
             </div>
           </form>
         ) : (
@@ -310,7 +557,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
                   )}
                 </div>
                 <p className="muted food-note" role="status">
-                  {busy ? 'Estimating calories…' : 'Photos are sent to AI for the estimate and not stored.'}
+                  {busy ? 'Estimating calories…' : `Photos are sent to AI for the estimate. ${keepPhotosEnabled() ? 'A copy stays on this device.' : 'They are not stored.'} ${ESTIMATE_DISCLAIMER}`}
                 </p>
               </>
             ) : (
@@ -327,7 +574,9 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
 
         <section>
           <h3>Meals<small>{entries.length}</small></h3>
-          {entries.length === 0 ? (
+          {!entriesReady ? (
+            <p className="muted food-note">Loading meals…</p>
+          ) : entries.length === 0 ? (
             <p className="muted food-note">Nothing logged for this day.</p>
           ) : (
             <ul className="food-list">

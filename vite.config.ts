@@ -32,12 +32,10 @@ const localBackend: ProxyOptions = {
   changeOrigin: true,
   configure: (proxy) => {
     proxy.on('proxyReq', (proxyReq, req) => {
-      // The backend doesn't know the tailnet URL or the Capacitor WebView origin.
-      // Present those same-app requests as the backend's own origin, which it always trusts.
-      const { origin, host } = req.headers
-      const tailnet = Boolean(origin && host?.endsWith('.ts.net') && origin === `https://${host}`)
-      const native = Boolean(origin && NATIVE_ORIGINS.has(origin))
-      if (tailnet || native) proxyReq.setHeader('origin', new URL(backendUrl).origin)
+      // The local backend only trusts its own origin. A Vite page, tailnet URL
+      // or Capacitor WebView is a different origin, so present those proxied
+      // requests as the backend itself.
+      if (req.headers.origin) proxyReq.setHeader('origin', new URL(backendUrl).origin)
     })
     proxy.on('proxyRes', (proxyRes, req) => {
       const cors = nativeCorsHeaders(req.headers.origin)
@@ -69,8 +67,9 @@ function nativePreflight(): Plugin {
   }
 }
 
+const apiPort = process.env.GYM_API_PORT || process.env.PORT || '8787'
 const backendProxy = {
-  '/api': 'http://127.0.0.1:8787',
+  '/api': process.env.GYM_API_PROXY || `http://127.0.0.1:${apiPort}`,
   '/auth': localBackend,
   '/rest': localBackend,
 }

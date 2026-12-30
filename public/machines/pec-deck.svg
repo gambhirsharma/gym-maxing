@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Pec deck machine">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 118h144" stroke="#47463f" stroke-width="2"/>
+    <path d="M100 20v98" stroke="#a47b58" stroke-width="3"/>
+    <path d="M48 34h104" stroke="#a47b58" stroke-width="3"/>
+    <path d="M48 34v28M152 34v28" stroke="#cdab8b" stroke-width="2.5"/>
+    <path d="M40 62h16M144 62h16" stroke="#cdab8b" stroke-width="2.5"/>
+    <rect x="84" y="72" width="32" height="32" rx="4" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M84 104h32v14" stroke="#a47b58" stroke-width="2.5"/>
+    <circle cx="100" cy="50" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 58v28" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 68L56 62M100 68l44-6" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 86l-10 18M100 86l10 18" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>

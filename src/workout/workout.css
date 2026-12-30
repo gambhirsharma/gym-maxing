@@ -29,6 +29,17 @@
 .workout-title > div { min-width: 0; }
 .workout-title small { font-size: 12px; }
 .workout-title h2 { margin: 0; font-size: 22px; letter-spacing: -0.4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workout-timer { display: flex; flex-direction: column; gap: 8px; }
+.workout-timer-clock, .workout-rest { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.workout-timer .tabular, .workout-rest .tabular { font-variant-numeric: tabular-nums; font-size: 18px; }
+.workout-rest { padding: 8px 0 0; }
+.workout-rest .progress { flex: 1; min-width: 80px; }
+.workout-rest.is-over b { color: var(--rust-text); }
+.workout-tools { display: flex; gap: 8px; }
+.workout-tools > button { flex: 1; }
+.machine-matches { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.machine-matches button { width: 100%; justify-content: space-between; }
+.machines .machine-card { margin: 0 14px 8px; }
 .workout-title .round { flex: none; width: var(--tap); height: var(--tap); }
 .workout-body {
   width: min(640px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px;
@@ -51,7 +62,7 @@
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px; cursor: pointer; text-align: left;
   background: none; border: 0; border-radius: inherit;
 }
-.machine-row .remove { margin-right: 10px; }
+.machine-row .remove { margin-right: 10px; width: var(--tap); height: var(--tap); }
 .machine:not(:disabled):active { transform: none; }
 .machine .code { min-height: 26px; display: grid; place-items: center; }
 .machines > li.done .code { background: var(--rust); color: var(--on-accent); }
@@ -113,7 +124,7 @@
 }
 .undo-bar span { flex: 1; min-width: 0; font-size: 14px; }
 .session-sheet {
-  position: fixed; inset: 0; z-index: 35; display: flex; align-items: flex-end; justify-content: center;
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center;
   padding: 16px 16px calc(16px + var(--tabbar)); background: #131312cc;
 }
 .session-sheet-card {

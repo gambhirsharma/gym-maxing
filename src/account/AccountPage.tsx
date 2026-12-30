@@ -9,6 +9,9 @@ import {
 } from './profile'
 import { refreshSession, type SessionState, type SessionUser } from './useSession'
 import { latestBodyWeight, normalizeBodyWeight, type BodyWeight } from '../log/bodyWeight'
+import { WeightSpark } from '../log/WeightSpark'
+import { HealthImport } from '../health/HealthImport'
+import { deleteAllMealPhotos, keepPhotosEnabled, setKeepPhotos } from '../photos/store'
 import { collectExport, download, exportFilename, setsToCsv } from '../log/export'
 import { waitingChanges } from '../log/offline'
 import type { WorkoutStore } from '../log/store'
@@ -50,8 +53,8 @@ export function AccountPage({ session, store, section, onSection, onClose, embed
     <div className={embedded ? 'account-page embedded' : 'account-page'} role={embedded ? undefined : 'dialog'} aria-modal={embedded ? undefined : true} aria-label="Account">
       <header className="account-topbar">
         {embedded ? <span className="topbar-spacer" /> : (
-        <button className="back-btn" onClick={onClose} aria-label="Back to plan">
-          <ArrowLeft className="icon" size={18} aria-hidden /> Plan
+        <button className="back-btn" onClick={onClose} aria-label="Back">
+          <ArrowLeft className="icon" size={18} aria-hidden /> Back
         </button>
         )}
         <div className="account-title">
@@ -273,11 +276,16 @@ function BodySection({ draft, set, store }: SectionProps & { store: WorkoutStore
   const age = draft.birth_year ? thisYear - draft.birth_year : null
   const hIn = u === 'imperial' ? toDisplayHeight(draft.height_cm, u) : null
   const [history, setHistory] = useState<BodyWeight[]>([])
+  const [historyReady, setHistoryReady] = useState(false)
+  const [historyError, setHistoryError] = useState<string | null>(null)
   useEffect(() => {
     if (!store) return
     let alive = true
-    store.loadBodyWeights().then(({ rows }) => {
-      if (alive) setHistory(rows)
+    store.loadBodyWeights().then(({ rows, error }) => {
+      if (!alive) return
+      setHistory(rows)
+      setHistoryError(error)
+      setHistoryReady(true)
     })
     return () => {
       alive = false
@@ -317,8 +325,13 @@ function BodySection({ draft, set, store }: SectionProps & { store: WorkoutStore
           </div>
         )}
       </Card>
-      <Card title="Weight history" description="Dated weigh-ins, including the one asked for when a session ends. Ready for later progress charts.">
-        {history.length === 0 ? (
+      <Card title="Weight history" description="Dated weigh-ins, including the one asked for when a session ends.">
+        <WeightSpark rows={history} />
+        {!historyReady ? (
+          <p className="muted">Loading weigh-ins…</p>
+        ) : historyError && history.length === 0 ? (
+          <p className="form-msg error" role="alert">{historyError}</p>
+        ) : history.length === 0 ? (
           <p className="muted">No dated weigh-ins yet. End a workout, or save a weight above.</p>
         ) : (
           <ul className="weight-history">
@@ -402,6 +415,34 @@ function TrainingSection({ draft, set }: SectionProps) {
   )
 }
 
+function PhotoPrivacyCard() {
+  const [keep, setKeep] = useState(() => keepPhotosEnabled())
+  const [msg, setMsg] = useState<string | null>(null)
+  return (
+    <Card title="Photos" description="Meal and machine photos are analysed and not stored. Meal photos can be kept on this device if you turn that on.">
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={keep}
+          onChange={(e) => {
+            setKeepPhotos(e.target.checked)
+            setKeep(e.target.checked)
+          }}
+        />
+        <span>Keep meal photos on this device</span>
+      </label>
+      <button
+        type="button"
+        className="btn ghost"
+        onClick={() => void deleteAllMealPhotos().then(() => setMsg('Photos on this device were deleted.')).catch(() => setMsg('Photos on this device could not be deleted.'))}
+      >
+        Delete all my photos
+      </button>
+      {msg && <p className="form-msg ok" role="status">{msg}</p>}
+    </Card>
+  )
+}
+
 function PreferencesSection({ draft, set }: SectionProps) {
   const opts: [Units, string, string][] = [
     ['metric', 'Metric', 'kg · cm'],
@@ -410,6 +451,7 @@ function PreferencesSection({ draft, set }: SectionProps) {
   return (
     <>
       <SectionHeader title="Preferences" description="How GymMaxing shows things to you." />
+      <PhotoPrivacyCard />
       <Card title="Units" description="Your measurements are converted automatically.">
         <div className="choice-grid">
           {opts.map(([v, l, d]) => (
@@ -462,7 +504,10 @@ function SecuritySection({ user, onProfileDeleted }: { user: SessionUser; onProf
     confirm('Delete your profile, body and training details? Your sign-in stays. This can’t be undone.') &&
     run('delete', async () => {
       const err = await deleteProfile(user.id)
-      if (!err) onProfileDeleted()
+      if (!err) {
+        await deleteAllMealPhotos().catch(() => undefined)
+        onProfileDeleted()
+      }
       return err
     }, 'Your profile data was deleted.')
 
@@ -728,6 +773,30 @@ function DataSection({ user, store, profile }: { user: SessionUser; store: Worko
         </div>
       </Card>
       {msg && <p className={`form-msg ${msg.ok ? 'ok' : 'error'}`} role="status">{msg.text}</p>}
+      <Card title="Apple Health export" description="Upload the Health zip or export.xml. The file stays on this device. Weights are saved to your history. Heart rate, sleep and steps are previewed only.">
+        <HealthImport
+          onImport={(result) => {
+            if (!store) return
+            void (async () => {
+              let saved = 0
+              for (const row of result.weights) {
+                const failed = await store.saveBodyWeight({ measured_on: row.date, weight_kg: row.kg })
+                if (failed) {
+                  setMsg({ ok: false, text: saved ? `Saved ${saved} weigh-in${saved === 1 ? '' : 's'}, then stopped: ${failed}` : failed })
+                  return
+                }
+                saved++
+              }
+              const extra = result.restingHr.length + result.sleepHours.length + result.steps.length
+              const weights = `Imported ${saved} weigh-in${saved === 1 ? '' : 's'}.`
+              setMsg({
+                ok: true,
+                text: extra ? `${weights} Heart rate, sleep and steps were previewed and not saved.` : weights,
+              })
+            })()
+          }}
+        />
+      </Card>
     </>
   )
 }

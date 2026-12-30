@@ -11,7 +11,11 @@ export function isNativeAppHost(hostname: string) {
  */
 export function resolveBackendUrl(configuredUrl: string, hostname: string, origin: string) {
   if (!configuredUrl) return ''
-  const viaProxy = configuredUrl.startsWith('http://localhost:') && hostname.endsWith('.ts.net')
+  // A local Vite page talks to the backend through the same-origin proxy, so the
+  // browser never has to CORS-fetch localhost:3001. The native WebView is
+  // https://localhost or capacitor://localhost and keeps the baked-in URL.
+  const localHttpPage = origin.startsWith('http://') && (hostname === 'localhost' || hostname === '127.0.0.1')
+  const viaProxy = configuredUrl.startsWith('http://localhost:') && (hostname.endsWith('.ts.net') || localHttpPage)
   return viaProxy ? origin : configuredUrl
 }
 

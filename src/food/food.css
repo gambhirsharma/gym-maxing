@@ -26,12 +26,12 @@
 .food-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .food-field > span { font-size: 13px; font-weight: 500; color: var(--muted); }
 /* 16px stops iOS from zooming in on focus */
-.food-field input, .food-card textarea {
+.food-field input, .food-field select, .food-card textarea {
   width: 100%; min-height: var(--tap); padding: 10px 14px; font: inherit; font-size: 16px; color: var(--text);
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
 }
 .food-card textarea { display: block; resize: none; line-height: 1.4; }
-.food-field input:focus, .food-card textarea:focus { outline: none; border-color: var(--rust); }
+.food-field input:focus, .food-field select:focus, .food-card textarea:focus { outline: none; border-color: var(--rust); }
 .food-goal { display: flex; align-items: flex-end; gap: 8px; }
 .food-goal .food-field { flex: 1; }
 .food-goal .btn-quiet { padding: 0 16px; }
@@ -49,14 +49,17 @@
 .food-signin { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .food-signin p { margin: 0; font-size: 14px; }
 
-.food-items li, .food-list li { display: flex; align-items: center; gap: 8px; }
-.food-items li + li { border-top: 1px solid var(--line); }
-.food-items li > span:first-child, .food-entry > span:first-child {
+.food-list li { display: flex; align-items: center; gap: 8px; }
+.food-items { display: flex; flex-direction: column; }
+.food-item { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; }
+.food-item + .food-item { border-top: 1px solid var(--line); }
+.food-item-head { display: flex; align-items: flex-end; gap: 8px; }
+.food-item-head .food-field { flex: 1; }
+.food-item .round { background: var(--bg); }
+.food-entry > span:first-child {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere;
 }
-.food-items b { font-size: 14px; }
 .food-items small, .food-entry small { font-size: 12px; }
-.food-items .round { background: none; }
 .food-kcal { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .food-page .food-list { display: flex; flex-direction: column; gap: 8px; }
 .food-list li { padding-right: 8px; background: var(--surface); border-radius: var(--radius-lg); }

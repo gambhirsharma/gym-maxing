@@ -136,8 +136,8 @@ button:not(:disabled):active { transform: scale(0.97); }
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
   background: var(--surface); border: 1px solid transparent; color: var(--text);
 }
-.round { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
-.pill { min-height: 34px; padding: 0 13px; border-radius: var(--pill); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.round { width: var(--tap); height: var(--tap); padding: 0; border-radius: 50%; }
+.pill { min-height: var(--tap); padding: 0 13px; border-radius: var(--pill); font-size: 13px; font-weight: 600; white-space: nowrap; }
 /* A native date input stretched invisibly over its button, so the system picker opens on tap */
 .date-pick input, .pill input[type='date'] {
   position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0;
@@ -167,7 +167,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 .sync-banner span { flex: 1; }
 .sync-banner .icon, .sync-banner .pill { flex: none; }
 .sync-error { justify-content: space-between; padding: 8px 6px 8px 14px; border-radius: var(--radius); background: color-mix(in srgb, var(--danger) 14%, transparent); }
-.sync-error button { flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: none; border: 0; border-radius: 50%; color: inherit; cursor: pointer; }
+.sync-error button { flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; background: none; border: 0; border-radius: 50%; color: inherit; cursor: pointer; }
 
 /* The day at a glance: one solid rust card */
 .hero {
@@ -181,7 +181,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 /* 16px or more stops iOS Safari from zooming in when the field is focused */
 .day-name {
-  width: 100%; min-height: 40px; margin: 2px 0 0 -8px; padding: 2px 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.4px;
+  width: 100%; min-height: var(--tap); margin: 2px 0 0 -8px; padding: 2px 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.4px;
   background: none; border: 0; border-radius: 10px; color: inherit;
 }
 .day-name::placeholder { color: color-mix(in srgb, var(--on-accent) 50%, transparent); font-weight: 600; }
@@ -265,14 +265,14 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .exercises > li.focused .code { background: var(--rust); color: var(--on-accent); }
 .remove {
-  flex: none; width: 36px; height: 36px; margin: 0 10px 0 4px; display: grid; place-items: center;
+  flex: none; width: var(--tap); height: var(--tap); margin: 0 10px 0 4px; display: grid; place-items: center;
   background: var(--surface-2); border: 0; border-radius: 50%; color: var(--muted); cursor: pointer;
 }
 .remove:active { color: var(--danger-text); }
 
 /* "Log" / "3 sets" button on each exercise row */
 .log-toggle {
-  flex: none; min-width: 52px; height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  flex: none; min-width: 52px; height: var(--tap); padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   background: var(--surface-2); border: 0; border-radius: var(--pill); color: var(--rust-text); font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .log-toggle.has-sets { background: var(--rust); color: var(--on-accent); }
@@ -292,7 +292,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .logged li > span:nth-child(2) { flex: 1; }
 .set-del {
-  flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; border: 0; border-radius: 50%;
   background: none; color: var(--muted); cursor: pointer;
 }
 
@@ -303,7 +303,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .weight-chips::-webkit-scrollbar { display: none; }
 .weight-chips button {
-  position: relative; flex: none; min-width: 52px; min-height: 40px; padding: 0 12px; cursor: pointer;
+  position: relative; flex: none; min-width: 52px; min-height: var(--tap); padding: 0 12px; cursor: pointer;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--pill);
   font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
@@ -311,7 +311,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 .weight-chips button.up { border-color: var(--tan); color: var(--tan-text); }
 .weight-chips button[aria-pressed='true'] { background: var(--rust); border-color: var(--rust); color: var(--on-accent); }
 .suggest {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; cursor: pointer;
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 12px; cursor: pointer;
   background: color-mix(in srgb, var(--tan) 16%, transparent); color: var(--tan-text); border: 0; border-radius: var(--pill);
   font-size: 12px; font-weight: 600; text-align: left;
 }
@@ -325,7 +325,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 .stepper-label { font-size: 12px; color: var(--muted); }
 .stepper-row { display: flex; align-items: center; min-width: 0; background: var(--bg); border-radius: var(--pill); padding: 3px; }
 .stepper-row button {
-  flex: none; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer;
+  flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; cursor: pointer;
   background: var(--surface-2); border: 0; border-radius: 50%;
 }
 /* 16px+ so iOS doesn't zoom on focus */
@@ -361,6 +361,15 @@ button:not(:disabled):active { transform: scale(0.97); }
   border: 1px solid var(--hairline);
 }
 
+.reset-view {
+  position: absolute; z-index: 3; right: max(12px, var(--safe-right)); top: calc(56px + var(--safe-top));
+  min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--pill); cursor: pointer;
+  background: color-mix(in srgb, var(--bg) 72%, transparent); color: var(--text); font-size: 13px; font-weight: 600;
+}
+.focus-machine {
+  position: absolute; z-index: 4; left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right));
+  top: calc(92px + var(--safe-top)); max-height: 34dvh; overflow: auto; border-radius: var(--radius-lg); padding: 8px;
+}
 /* Front / Back: a sliding segmented control under the body */
 .view-toggle {
   position: absolute; bottom: calc(100dvh - var(--sheet-top) + 12px); left: 50%; translate: -50% 0; z-index: 2;
@@ -373,7 +382,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .view-toggle[data-side='back']::before { translate: 100% 0; }
 .view-toggle button {
-  position: relative; min-width: 76px; min-height: 34px; padding: 0 16px; cursor: pointer;
+  position: relative; min-width: 76px; min-height: var(--tap); padding: 0 16px; cursor: pointer;
   background: none; border: 0; border-radius: var(--pill); font-size: 13px; font-weight: 600; color: var(--text);
 }
 .view-toggle button[aria-pressed='true'] { color: var(--on-accent); }
@@ -387,6 +396,8 @@ button:not(:disabled):active { transform: scale(0.97); }
 .legend .p { background: var(--primary); }
 .legend .s { background: var(--secondary); }
 .legend .n { background: var(--idle); }
+.legend .f { background: #cf4a3f; }
+.plan-machine { flex-basis: 100%; padding: 0 14px 12px; }
 .focus-banner {
   position: absolute; top: calc(46px + var(--safe-top)); left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right));
   display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 13px;
@@ -394,7 +405,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .focus-banner > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .focus-banner button {
-  flex: none; min-height: 32px; padding: 0 14px; cursor: pointer; font-size: 13px; font-weight: 600;
+  flex: none; min-height: var(--tap); padding: 0 14px; cursor: pointer; font-size: 13px; font-weight: 600;
   background: var(--rust); color: var(--on-accent); border: 0; border-radius: var(--pill);
 }
 

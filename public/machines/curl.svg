@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Curl machine">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 118h144" stroke="#47463f" stroke-width="2"/>
+    <path d="M52 118V92h78" stroke="#a47b58" stroke-width="3"/>
+    <path d="M64 92c10-26 52-26 62 0" stroke="#a47b58" stroke-width="3"/>
+    <rect x="84" y="96" width="30" height="12" rx="3" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M90 108v10M108 108v10" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M150 44v74" stroke="#a47b58" stroke-width="3"/>
+    <path d="M78 70h44" stroke="#cdab8b" stroke-width="3"/>
+    <circle cx="78" cy="70" r="4" stroke="#cdab8b" stroke-width="2.5"/>
+    <circle cx="122" cy="70" r="4" stroke="#cdab8b" stroke-width="2.5"/>
+    <circle cx="100" cy="40" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 48v30" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 62L82 78 78 70M100 62l18 16 4-8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M100 78v18" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>

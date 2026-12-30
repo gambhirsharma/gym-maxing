@@ -1,0 +1,192 @@
+.health-import {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.health-import-head h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.3px;
+}
+
+.health-import-head p {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.health-import-head code {
+  font-size: 13px;
+}
+
+.health-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 18px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--rust);
+  color: var(--on-accent);
+  border-radius: var(--pill);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.health-pick:focus-within {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.health-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+
+.health-file {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.health-msg {
+  margin: 0;
+  font-size: 13px;
+}
+
+.health-msg.error {
+  color: var(--danger-text);
+}
+
+.health-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.health-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.health-stats div {
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.health-stats b {
+  display: block;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.health-stats span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.health-warnings {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--accent-surface);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--tan-text);
+}
+
+.health-warnings li + li {
+  margin-top: 4px;
+}
+
+.health-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+}
+
+.health-block h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.health-block p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.health-block ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.health-block li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.health-block span {
+  color: var(--muted);
+}
+
+.health-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.health-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 18px;
+  border-radius: var(--pill);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 15px;
+  border: 1px solid transparent;
+}
+
+.health-btn.primary {
+  background: var(--rust);
+  color: var(--on-accent);
+}
+
+.health-btn.ghost {
+  background: none;
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.health-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (min-width: 720px) {
+  .health-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

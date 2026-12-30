@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" role="img" aria-label="Leg press machine">
+  <rect width="200" height="140" fill="#131312"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 118h144" stroke="#47463f" stroke-width="2"/>
+    <path d="M40 118l28-52h36" stroke="#a47b58" stroke-width="3"/>
+    <path d="M68 66h28v28H60" stroke="#a47b58" stroke-width="2.5"/>
+    <path d="M148 28l24 90" stroke="#a47b58" stroke-width="3"/>
+    <path d="M132 48h36" stroke="#cdab8b" stroke-width="3"/>
+    <path d="M136 48v18M164 48v18" stroke="#cdab8b" stroke-width="2.5"/>
+    <circle cx="78" cy="50" r="8" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M78 58l18 16" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M96 74l28-8 16-10" stroke="#de6b35" stroke-width="2.5"/>
+    <path d="M96 74l22 8 20-6" stroke="#de6b35" stroke-width="2.5"/>
+  </g>
+</svg>
