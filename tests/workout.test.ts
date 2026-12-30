@@ -58,7 +58,7 @@ describe('weight math', () => {
       reps: 10,
       suggested: null,
     })
-    expect(summarizeSession({ load_type: 'stack' }, last)).toBe('3 × 10 @ 40 kg')
+    expect(summarizeSession({ code: 'A01', group: 'chest', equipment: 'machine', load_type: 'stack' }, last)).toBe('3 × 10 @ 40 kg')
   })
 })
 
