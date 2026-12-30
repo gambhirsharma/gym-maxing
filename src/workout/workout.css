@@ -48,16 +48,24 @@
 .machines > li.open { border-color: var(--rust); }
 .machine-row { display: flex; align-items: center; }
 .machine {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px; cursor: pointer; text-align: left;
+  flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 14px; cursor: pointer; text-align: left;
   background: none; border: 0; border-radius: inherit;
 }
 .machine-row .remove { margin-right: 10px; }
 .machine:not(:disabled):active { transform: none; }
 .machine .code { min-height: 26px; display: grid; place-items: center; }
 .machines > li.done .code { background: var(--rust); color: var(--on-accent); }
+.machines > li.already-done { border-color: var(--tan); }
+.muscle-done { color: var(--tan-text); font-weight: 600; }
+.muscle-done-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 0 14px 12px; font-size: 13px; color: var(--muted);
+}
+.muscle-done-bar .pill { margin-left: auto; }
+.workout-swap { margin: 0; font-size: 13px; }
 .machine-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
 .machine-name small { font-size: 12px; }
-.machine-caret { color: var(--muted); transition: rotate 200ms var(--spring); }
+.machine-caret { flex: none; margin-top: 4px; color: var(--muted); transition: rotate 200ms var(--spring); }
 .open > .machine .machine-caret { rotate: 180deg; }
 .set-dots { display: flex; align-items: center; gap: 5px; margin-top: 4px; }
 .set-dots small { margin-left: 5px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }

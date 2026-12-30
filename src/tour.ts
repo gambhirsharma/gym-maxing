@@ -31,7 +31,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'workout',
     tab: 'workout',
     title: 'Workout is where you log sets',
-    body: 'Start the day’s session, count reps, and save weight as you go. Treadmill blocks use time, speed and calories. End workout marks the session done and can log body weight.',
+    body: 'Start the day’s session, count reps, and save weight as you go. If a machine is busy, log a different one for the same muscle: the assigned machine is marked done and you can remove it from today. Treadmill blocks use time, speed and calories. End workout marks the session done and can log body weight.',
   },
   {
     id: 'profile',
