@@ -237,6 +237,10 @@ button:not(:disabled):active { transform: scale(0.97); }
 .chip { font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: var(--pill); border: 1px solid transparent; }
 .chip.p { color: var(--rust-text); background: color-mix(in srgb, var(--rust) 14%, transparent); }
 .chip.s { color: var(--tan-text); background: color-mix(in srgb, var(--tan) 16%, transparent); }
+.chip.done { border-color: var(--rust); }
+.chip.p.done { background: color-mix(in srgb, var(--rust) 28%, transparent); }
+.muscle-done { color: var(--tan-text); font-weight: 600; }
+.exercises > li.already-done { background: color-mix(in srgb, var(--tan) 10%, transparent); }
 
 .empty { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
 

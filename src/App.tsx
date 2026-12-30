@@ -29,6 +29,7 @@ import { AuthGate, SessionCheck } from './account/AuthGate'
 import { UNREACHABLE } from './account/backend'
 import { markTourSeen, tourSeen } from './account/onboarding'
 import { refreshSession, useSession, type SessionState } from './account/useSession'
+import { alreadyDoneLabel, muscleAlreadyDone, substituteCodes, trainedRegions } from './workout/musclesDone'
 import { planProgress } from './workout/progress'
 import { WorkoutPage } from './workout/WorkoutPage'
 import { BrandMark } from './BrandMark'
@@ -409,6 +410,8 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
   const secondary = [...dayActivation].filter(([, a]) => a.level === 1).map(([r]) => r)
 
   const progress = planProgress(dayPlan.exercises, daySets, targets)
+  const trained = trainedRegions(daySets)
+  const substitutes = substituteCodes(plan[day]?.exercises ?? [], dayPlan.exercises, daySets.map((s) => s.exercise_code))
   const sessionEnded = endedDates.includes(date)
   const workoutLabel = sessionEnded ? 'Session done' : progress.doneSets === 0 ? 'Start workout' : progress.percent === 100 ? 'Workout complete' : 'Continue workout'
 
@@ -577,8 +580,8 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           </div>
           {(primary.length > 0 || secondary.length > 0) && (
             <div className="chips">
-              {primary.map((r) => <MuscleChip key={r} region={r} level={2} />)}
-              {secondary.map((r) => <MuscleChip key={`s-${r}`} region={r} level={1} />)}
+              {primary.map((r) => <MuscleChip key={r} region={r} level={2} done={trained.has(r)} />)}
+              {secondary.map((r) => <MuscleChip key={`s-${r}`} region={r} level={1} done={trained.has(r)} />)}
             </div>
           )}
         </div>
@@ -701,14 +704,14 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
             <div>
               <h3>Primary muscles</h3>
               <div className="chips">
-                {primary.map((r) => <MuscleChip key={r} region={r} level={2} />)}
+                {primary.map((r) => <MuscleChip key={r} region={r} level={2} done={trained.has(r)} />)}
               </div>
             </div>
             {secondary.length > 0 && (
               <div>
                 <h3>Secondary muscles</h3>
                 <div className="chips">
-                  {secondary.map((r) => <MuscleChip key={r} region={r} level={1} />)}
+                  {secondary.map((r) => <MuscleChip key={r} region={r} level={1} done={trained.has(r)} />)}
                 </div>
               </div>
             )}
@@ -728,8 +731,9 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
             const planned = dayPlan.exercises.includes(code)
             const logged = daySets.filter((s) => s.exercise_code === code)
             const open = openLog === code
+            const flag = planned ? muscleAlreadyDone(code, daySets, substitutes) : null
             return (
-              <li key={code} className={[focus === code ? 'focused' : '', open ? 'open' : ''].join(' ')}>
+              <li key={code} className={[focus === code ? 'focused' : '', open ? 'open' : '', flag ? 'already-done' : ''].join(' ')}>
                 <button className="ex-main" onClick={() => setFocus(focus === code ? null : code)}>
                   <span className="code">{ex.code}</span>
                   <span>
@@ -737,6 +741,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
                     <small className="muted">
                       {planned ? `${targetLabel(ex, targetFor(targets, code))} · ${ex.name_it}` : 'Logged, not in the plan'}
                     </small>
+                    {flag && <small className="muscle-done">{alreadyDoneLabel(flag)}</small>}
                     <small>
                       <span className="p">{ex.primary.join(', ')}</span>
                       {ex.secondary.length > 0 && <span className="s"> · {ex.secondary.join(', ')}</span>}
@@ -892,6 +897,10 @@ function useAppRoute() {
   return { ...route, go, openProfile }
 }
 
-function MuscleChip({ region, level }: { region: RegionId; level: 1 | 2 }) {
-  return <span className={`chip ${level === 2 ? 'p' : 's'}`}>{REGION_LABEL[region]}</span>
+function MuscleChip({ region, level, done }: { region: RegionId; level: 1 | 2; done?: boolean }) {
+  return (
+    <span className={`chip ${level === 2 ? 'p' : 's'}${done ? ' done' : ''}`}>
+      {done ? `${REGION_LABEL[region]} · done` : REGION_LABEL[region]}
+    </span>
+  )
 }

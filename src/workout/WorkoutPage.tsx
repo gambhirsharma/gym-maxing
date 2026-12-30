@@ -8,10 +8,11 @@ import type { LoggedSet } from '../log/load'
 import { localLatestWeight, type WorkoutStore } from '../log/store'
 import { SyncBanner } from '../log/SyncBanner'
 import { EXERCISE_BY_CODE, REGION_LABEL, type RegionId } from '../muscles'
-import { todayISO, type DayPlan, type Overrides, type WeekPlan } from '../plan'
+import { dayIdOf, todayISO, type DayPlan, type Overrides, type WeekPlan } from '../plan'
 import { targetLabel } from '../log/cardio'
 import { targetFor, type Target, type Targets } from '../log/targets'
 import type { Progress } from './progress'
+import { alreadyDoneLabel, alreadyDoneShort, muscleAlreadyDone, substituteCodes, trainedRegions } from './musclesDone'
 import { BodyWeightStep, ConfirmEnd, ConfirmRemove } from './SessionSheets'
 import { SetCounter, type SetActions } from './SetCounter'
 import { keepAwake } from '../native'
@@ -86,14 +87,33 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
     return () => { void keepAwake(false) }
   }, [])
 
-  const codes = dayPlan.exercises.filter((c) => EXERCISE_BY_CODE.has(c))
-  const finished = codes.length > 0 && progress.percent === 100
-  const missing = codes.filter((c) => (progress.counts.get(c) ?? 0) === 0).map((c) => EXERCISE_BY_CODE.get(c)!.name_en)
+  const planned = dayPlan.exercises.filter((c) => EXERCISE_BY_CODE.has(c))
+  const extraLogged = [...new Set(sets.map((s) => s.exercise_code))].filter((c) => !planned.includes(c) && EXERCISE_BY_CODE.has(c))
+  const codes = [...planned, ...extraLogged]
+  const substitutes = substituteCodes(
+    plan[dayIdOf(date)]?.exercises ?? [],
+    planned,
+    sets.map((s) => s.exercise_code),
+  )
+  const trained = trainedRegions(sets)
+  const finished = planned.length > 0 && progress.percent === 100
+  const missing = planned.filter((c) => (progress.counts.get(c) ?? 0) === 0).map((c) => {
+    const name = EXERCISE_BY_CODE.get(c)!.name_en
+    const flag = muscleAlreadyDone(c, sets, substitutes)
+    return flag ? `${name} (${alreadyDoneLabel(flag)})` : name
+  })
   /** The next unfinished machine after this one, wrapping round to any skipped earlier. */
   const nextAfter = (code: string) => {
     const i = codes.indexOf(code)
-    return [...codes.slice(i + 1), ...codes.slice(0, i)].find((c) => (progress.counts.get(c) ?? 0) < targetFor(targets, c).sets) ?? null
+    const unfinished = (c: string) => {
+      const n = planned.includes(c)
+        ? (progress.counts.get(c) ?? 0)
+        : sets.filter((s) => s.exercise_code === c && ((s.reps ?? 0) > 0 || (s.duration_min ?? 0) > 0)).length
+      return n < targetFor(targets, c).sets
+    }
+    return [...codes.slice(i + 1), ...codes.slice(0, i)].find(unfinished) ?? null
   }
+  const anyMuscleDone = planned.some((c) => muscleAlreadyDone(c, sets, substitutes))
 
   const startEnd = async () => {
     setEndError(null)
@@ -153,7 +173,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
           </button>
           )}
         </div>
-        {codes.length > 0 && (
+        {planned.length > 0 && (
           <>
             <div
               className="progress"
@@ -167,7 +187,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
             </div>
             <div className="progress-text">
               <span><b>{progress.doneSets}</b> of {progress.totalSets} sets</span>
-              <span><b>{progress.doneExercises}</b> of {codes.length} machines</span>
+              <span><b>{progress.doneExercises}</b> of {planned.length} machines</span>
               <b className="progress-pct">{progress.percent}%</b>
             </div>
           </>
@@ -184,9 +204,19 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
           <section>
             <h3>Train {date === todayISO() ? 'today' : 'this day'}</h3>
             <div className="chips">
-              {muscles.map((r) => <span key={r} className="chip p">{REGION_LABEL[r]}</span>)}
+              {muscles.map((r) => (
+                <span key={r} className={trained.has(r) ? 'chip p done' : 'chip p'}>
+                  {trained.has(r) ? `${REGION_LABEL[r]} · done` : REGION_LABEL[r]}
+                </span>
+              ))}
             </div>
           </section>
+        )}
+
+        {anyMuscleDone && (
+          <p className="muted workout-swap" role="status">
+            A muscle you already trained is marked done on the assigned machine. Remove that machine from today if you used a different one.
+          </p>
         )}
 
         {(finished || sessionEnded) && (
@@ -201,7 +231,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
         )}
 
         <section>
-          <h3>Machines<small>{codes.length}</small></h3>
+          <h3>Machines<small>{planned.length}</small></h3>
           {codes.length === 0 && (
             <p className="muted empty">
               <Moon className="icon" size={16} aria-hidden /> Nothing planned. Pick another day, or add a machine below.
@@ -210,19 +240,23 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
           <ul className="machines" ref={list}>
             {codes.map((code) => {
               const ex = EXERCISE_BY_CODE.get(code)!
-              const count = progress.counts.get(code) ?? 0
+              const inPlan = planned.includes(code)
+              const loggedCount = sets.filter((s) => s.exercise_code === code && ((s.reps ?? 0) > 0 || (s.duration_min ?? 0) > 0)).length
+              const count = inPlan ? (progress.counts.get(code) ?? 0) : loggedCount
               const target = targetFor(targets, code)
               const done = count >= target.sets
+              const flag = inPlan ? muscleAlreadyDone(code, sets, substitutes) : null
               const isOpen = open === code
               const next = nextAfter(code)
               return (
-                <li key={code} data-code={code} className={[isOpen ? 'open' : '', done ? 'done' : ''].join(' ')}>
+                <li key={code} data-code={code} className={[isOpen ? 'open' : '', done ? 'done' : '', flag ? 'already-done' : ''].join(' ')}>
                   <div className="machine-row">
                     <button className="machine" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : code)}>
                       <span className="code">{done ? <Check size={14} aria-label="Done" /> : ex.code}</span>
                       <span className="machine-name">
                         <b>{ex.name_en}</b>
-                        <small className="muted">{ex.name_it !== ex.name_en ? `${ex.name_it} · ` : ''}{ex.primary.join(', ')}</small>
+                        <small className="muted">{inPlan ? '' : 'Logged, not in the plan · '}{ex.name_it !== ex.name_en ? `${ex.name_it} · ` : ''}{ex.primary.join(', ')}</small>
+                        {flag && <small className="muscle-done">{alreadyDoneShort(flag)}</small>}
                         <span className="set-dots" aria-label={`${count} of ${target.sets} sets done`} role="img">
                           {Array.from({ length: target.sets }, (_, i) => <i key={i} className={i < count ? 'on' : ''} />)}
                           <small aria-hidden>{targetLabel(ex, target)}</small>
@@ -230,15 +264,25 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
                       </span>
                       <CaretDown className="icon machine-caret" size={18} aria-hidden />
                     </button>
-                    <button
-                      type="button"
-                      className="remove"
-                      aria-label={`Remove ${ex.name_en} from this date’s workout`}
-                      onClick={() => askRemove(code)}
-                    >
-                      <X className="icon" size={18} aria-hidden />
-                    </button>
+                    {inPlan && (
+                      <button
+                        type="button"
+                        className="remove"
+                        aria-label={`Remove ${ex.name_en} from this date’s workout`}
+                        onClick={() => askRemove(code)}
+                      >
+                        <X className="icon" size={18} aria-hidden />
+                      </button>
+                    )}
                   </div>
+                  {flag && (
+                    <div className="muscle-done-bar">
+                      <span>{alreadyDoneLabel(flag)}. You can drop the assigned machine from today.</span>
+                      <button type="button" className="pill" onClick={() => askRemove(code)}>
+                        Remove from today
+                      </button>
+                    </div>
+                  )}
                   {isOpen && store && (
                     <SetCounter
                       key={`${store.kind}:${date}`}
@@ -258,7 +302,7 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
           </ul>
         </section>
 
-        <DayExtras dayPlan={dayPlan} exclude={dayPlan.exercises} onAdd={onAddExercise} />
+        <DayExtras dayPlan={dayPlan} exclude={[...dayPlan.exercises, ...extraLogged]} onAdd={onAddExercise} />
 
         <button type="button" className="end-workout" onClick={() => void startEnd()} disabled={!store}>
           <Flag className="icon" size={18} aria-hidden />
