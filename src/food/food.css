@@ -4,6 +4,8 @@
 .food-page.nested { display: flex; flex-direction: column; gap: 16px; }
 .food-nested { display: flex; flex-direction: column; gap: 16px; }
 .food-nested .food-card h3 { margin: 0; }
+.food-nested h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+.food-nested h3 small { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .food-page .round { flex: none; width: var(--tap); height: var(--tap); }
 .food-page .round:disabled { opacity: 0.4; cursor: default; }
 
