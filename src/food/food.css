@@ -1,0 +1,67 @@
+/* The page frame (.workout-page, .workout-top, .workout-body) comes from workout.css */
+.food-nav { display: flex; align-items: center; gap: 6px; flex: none; }
+.food-page ul { list-style: none; margin: 0; padding: 0; }
+.food-page.nested { display: flex; flex-direction: column; gap: 16px; }
+.food-nested { display: flex; flex-direction: column; gap: 16px; }
+.food-nested .food-card h3 { margin: 0; }
+.food-nested h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+.food-nested h3 small { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.food-page .round { flex: none; width: var(--tap); height: var(--tap); }
+.food-page .round:disabled { opacity: 0.4; cursor: default; }
+
+.food-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border-radius: var(--radius-lg); }
+.workout-body .food-card h3 { margin: 0; }
+.food-note, .food-left { margin: 0; font-size: 13px; }
+.food-page .btn-quiet.accent { background: var(--rust); color: var(--on-accent); font-weight: 700; }
+
+.food-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.food-total > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
+.food-total b { font-size: 44px; line-height: 1.1; letter-spacing: -1.6px; font-variant-numeric: tabular-nums; }
+.food-total span { color: var(--muted); font-size: 14px; font-weight: 600; }
+.food-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.food-macros div { padding: 10px 8px; text-align: center; background: var(--bg); border-radius: var(--radius); }
+.food-macros b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.food-macros span { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+.food-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.food-field > span { font-size: 13px; font-weight: 500; color: var(--muted); }
+/* 16px stops iOS from zooming in on focus */
+.food-field input, .food-card textarea {
+  width: 100%; min-height: var(--tap); padding: 10px 14px; font: inherit; font-size: 16px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.food-card textarea { display: block; resize: none; line-height: 1.4; }
+.food-field input:focus, .food-card textarea:focus { outline: none; border-color: var(--rust); }
+.food-goal { display: flex; align-items: flex-end; gap: 8px; }
+.food-goal .food-field { flex: 1; }
+.food-goal .btn-quiet { padding: 0 16px; }
+.food-amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.food-actions { display: flex; gap: 8px; }
+.food-actions > * { flex: 1; }
+
+.food-pick { position: relative; overflow: hidden; }
+.food-pick input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.food-pick:focus-within { outline: 2px solid var(--rust); outline-offset: 2px; }
+.food-pick.disabled { opacity: 0.55; }
+.food-photo { position: relative; }
+.food-photo img { display: block; width: 100%; max-height: 240px; object-fit: cover; border-radius: var(--radius); }
+.food-photo .round { position: absolute; top: 8px; right: 8px; background: var(--surface-2); }
+.food-signin { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.food-signin p { margin: 0; font-size: 14px; }
+
+.food-items li, .food-list li { display: flex; align-items: center; gap: 8px; }
+.food-items li + li { border-top: 1px solid var(--line); }
+.food-items li > span:first-child, .food-entry > span:first-child {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere;
+}
+.food-items b { font-size: 14px; }
+.food-items small, .food-entry small { font-size: 12px; }
+.food-items .round { background: none; }
+.food-kcal { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.food-page .food-list { display: flex; flex-direction: column; gap: 8px; }
+.food-list li { padding-right: 8px; background: var(--surface); border-radius: var(--radius-lg); }
+.food-entry {
+  flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 12px 4px 12px 16px;
+  text-align: left; cursor: pointer; background: none; border: 0; border-radius: inherit;
+}
+.food-list .round { background: none; color: var(--muted); }
