@@ -1,9 +1,9 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import { ArrowArcRight, ArrowCounterClockwise, Barbell, CalendarBlank, CaretUp, CloudSlash, ForkKnife, Moon, NotePencil, Plus, Prohibit, SignIn, X } from '@phosphor-icons/react'
-import { Body, type HoverInfo } from './Body'
+import { type HoverInfo } from './Body'
 import {
   EXERCISE_BY_CODE,
   REGION_LABEL,
@@ -31,7 +31,8 @@ import { UNREACHABLE } from './account/backend'
 import { markTourSeen, tourSeen } from './account/onboarding'
 import { refreshSession, useSession, type SessionState } from './account/useSession'
 import { planProgress } from './workout/progress'
-import { WorkoutPage } from './workout/WorkoutPage'
+import { elapsedMs, loadTimer } from './workout/timer'
+import { writeFinishedWorkout, writeHealthWeight } from './health/nativeHealth'
 import { BrandMark } from './BrandMark'
 import { ViewerBoundary } from './ViewerBoundary'
 import { TabBar, type TabId } from './nav/TabBar'
@@ -39,7 +40,8 @@ import { StartSplash } from './StartSplash'
 import { AppTour } from './AppTour'
 import { markIntroSeen, nextStartIntro, type IntroKind, type IntroSessionStatus } from './intro'
 import { isNativeApp } from './native'
-import { FuelHomeCard, FuelPage } from './fuel/FuelPage'
+import { FuelHomeCard } from './fuel/FuelHomeCard'
+import { setPhotoOwner } from './photos/store'
 import { MachineCard } from './MachineCard'
 import { CoachCard } from './CoachCard'
 import { dailyCoach } from './coach'
@@ -47,6 +49,10 @@ import { recoveryAppearance, recoveryByRegion } from './recovery'
 import { gymTimeOn, loadFuelSchedule, saveFuelSchedule, scheduleFromPlan, type FuelSchedule } from './fuel/schedule'
 import { suggestFuel } from './fuel/suggest'
 import './fuel/fuel.css'
+
+const Body = lazy(() => import('./Body').then((mod) => ({ default: mod.Body })))
+const WorkoutPage = lazy(() => import('./workout/WorkoutPage').then((mod) => ({ default: mod.WorkoutPage })))
+const FuelPage = lazy(() => import('./fuel/FuelPage').then((mod) => ({ default: mod.FuelPage })))
 
 /** True when the main input can hover (mouse/trackpad); false on phones and tablets. */
 function useFinePointer() {
@@ -186,6 +192,9 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
 
   // Signed in: the plan and log live in the backend. Signed out (or no backend): in this browser.
   const userId = session.status === 'signed-in' ? session.user?.id : undefined
+  useEffect(() => {
+    setPhotoOwner(userId ?? null)
+  }, [userId])
   const store = useMemo<WorkoutStore | null>(
     () => (session.status === 'loading' ? null : userId ? offlineStore(userId, cloudStore(userId)) : localStore),
     [session.status, userId],
@@ -495,7 +504,11 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
       if (kg == null) return 'Enter a body weight between 20 and 400 kg.'
       const weightError = await store.saveBodyWeight({ measured_on: date, weight_kg: kg })
       if (weightError) return weightError
+      void writeHealthWeight(kg, date)
     }
+    const minutes = Math.round(elapsedMs(loadTimer(todayISO()), Date.now()) / 60_000)
+    const calories = daySets.reduce((sum, set) => sum + (set.calories ?? 0), 0)
+    void writeFinishedWorkout({ minutes, calories })
     route.go('home')
     return null
   }
@@ -845,6 +858,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
       )}
 
       {tab === 'workout' && (
+        <Suspense fallback={null}>
         <WorkoutPage
           embedded={phone}
           date={date}
@@ -872,9 +886,11 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           userId={userId}
           onClose={() => route.go('home')}
         />
+        </Suspense>
       )}
 
       {tab === 'fuel' && (
+        <Suspense fallback={null}>
         <FuelPage
           embedded={phone}
           date={date}
@@ -890,6 +906,7 @@ function GymApp({ session, tour = false }: { session: SessionState; tour?: boole
           sets={daySets}
           onClose={() => route.go('home')}
         />
+        </Suspense>
       )}
 
       {tab === 'profile' && (

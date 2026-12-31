@@ -6,7 +6,7 @@ import { useSync } from '../log/offline'
 import type { WorkoutStore } from '../log/store'
 import { addDays, fromISODate, todayISO } from '../plan'
 import { estimateMeal, loadTargetProfile, preparePhoto } from './estimate'
-import { keepPhotosEnabled, saveMealPhoto } from '../photos/store'
+import { deleteMealPhotosForFood, keepPhotosEnabled, saveMealPhoto } from '../photos/store'
 import {
   DESCRIPTION_MAX, ESTIMATE_DISCLAIMER, GOAL_MAX, GOAL_MIN, NAME_MAX, NUTRIENTS, blankItem, cleanNutrition,
   formatPortionGrams, normalizeGoal, parsePortionGrams, scaleNutrition, sumNutrition, upsertFood,
@@ -45,7 +45,7 @@ const toText = (n: Nutrition) =>
 const BLANK = { calories: '', protein_g: '', carbs_g: '', fat_g: '' }
 const parseAmounts = (amounts: Record<keyof Nutrition, string>) =>
   Object.fromEntries(NUTRIENTS.map((k) => [k, amounts[k].replace(',', '.')]))
-const PROTEIN_KEY = 'gymmaxing.proteinGoal'
+const proteinKey = (userId?: string) => `gymmaxing.proteinGoal.${userId ?? 'local'}`
 const PROTEIN_MIN = 40
 const PROTEIN_MAX = 400
 function normalizeProteinGoal(raw: unknown): number | null {
@@ -88,7 +88,7 @@ const withItems = (draft: Draft, items: ItemDraft[]): Draft => {
 const manualDraft = (name = ''): Draft =>
   ({ id: null, created_at: null, source: 'manual', name: name.slice(0, NAME_MAX), amounts: BLANK, items: [], note: '' })
 
-export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSignIn, onClose, burnedKcal }: {
+export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSignIn, onClose, burnedKcal, userId }: {
   embedded: boolean
   /** Shown inside Fuel: no page chrome, date strip or close button. */
   nested?: boolean
@@ -100,6 +100,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
   onClose: () => void
   /** Calories from treadmill (or other cardio) logged on this date. */
   burnedKcal?: number
+  userId?: string
 }) {
   const { epoch } = useSync(store)
   const [entries, setEntries] = useState<FoodEntry[]>([])
@@ -170,13 +171,13 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
       const merged = profile ? { ...profile, weight_kg: weight } : weight != null ? { weight_kg: weight } : null
       const targets = merged ? defaultFoodTargets(merged) : null
       setSuggestedKcal(targets?.calories ?? null)
-      const savedProtein = normalizeProteinGoal(localStorage.getItem(PROTEIN_KEY))
+      const savedProtein = normalizeProteinGoal(localStorage.getItem(proteinKey(userId)) ?? localStorage.getItem('gymmaxing.proteinGoal'))
       setProteinGoal(savedProtein ?? targets?.protein_g ?? proteinTarget(weight))
     })
     return () => {
       alive = false
     }
-  }, [store, signedIn, epoch])
+  }, [store, signedIn, userId, epoch])
 
   const reviewing = draft != null
   useEffect(() => {
@@ -295,6 +296,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
       name,
       source: draft.source,
       created_at: draft.created_at ?? new Date().toISOString(),
+      items: draft.items.map(fromItemDraft).filter((item) => item.name),
     }
     setSaving(true)
     try {
@@ -307,7 +309,8 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
           await saveMealPhoto({
             id: crypto.randomUUID(),
             eaten_on: date,
-            meal: null,
+            meal: 'lunch',
+            food_id: entry.id,
             created_at: entry.created_at,
             jpeg: photo,
           })
@@ -332,6 +335,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
     if (failed) return
     setEntries((all) => all.filter((e) => e.id !== entry.id))
     if (draft?.id === entry.id) setDraft(null)
+    await deleteMealPhotosForFood(entry.id).catch(() => undefined)
   }
 
   const saveGoal = async () => {
@@ -349,8 +353,8 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
     if (proteinText == null) return
     const next = normalizeProteinGoal(proteinText.trim())
     if (proteinText.trim() && next == null) return setError(`Choose a protein goal between ${PROTEIN_MIN} and ${PROTEIN_MAX} g.`)
-    if (next == null) localStorage.removeItem(PROTEIN_KEY)
-    else localStorage.setItem(PROTEIN_KEY, String(next))
+    if (next == null) localStorage.removeItem(proteinKey(userId))
+    else localStorage.setItem(proteinKey(userId), String(next))
     setProteinGoal(next)
     setProteinText(null)
   }
@@ -541,6 +545,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
                     <input
                       type="file"
                       accept="image/*"
+                      capture="environment"
                       disabled={busy}
                       onChange={(e) => {
                         void pickPhoto(e.target.files?.[0])
@@ -587,7 +592,7 @@ export function FoodPage({ embedded, nested, date, onDate, store, signedIn, onSi
                     aria-label={`Edit ${entry.name}`}
                     onClick={() => {
                       setError(null)
-                      setDraft({ id: entry.id, created_at: entry.created_at, source: entry.source, name: entry.name, amounts: toText(entry), items: [], note: '' })
+                      setDraft({ id: entry.id, created_at: entry.created_at, source: entry.source, name: entry.name, amounts: toText(entry), items: entry.items.map(toItemDraft), note: '' })
                     }}
                   >
                     <span>

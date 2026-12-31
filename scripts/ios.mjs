@@ -53,6 +53,7 @@ const env = {
 if (live) env.GYM_IOS_LIVE_URL = liveUrl
 else delete env.GYM_IOS_LIVE_URL
 
+run('node', ['scripts/copy-pose-assets.mjs'], env)
 if (!live || !existsSync('dist/index.html')) {
   run('pnpm', ['exec', 'vite', 'build'], env)
 }

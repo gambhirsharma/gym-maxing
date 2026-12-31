@@ -1,0 +1,1 @@
+The pose model `pose_landmarker_lite.task` is Google's MediaPipe Pose Landmarker (lite), used only on the device. WASM files are copied from the installed `@mediapipe/tasks-vision` package at build time.

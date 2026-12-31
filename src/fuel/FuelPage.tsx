@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowCounterClockwise, ForkKnife, Moon, Prohibit, X } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, Moon, Prohibit, X } from '@phosphor-icons/react'
 import { loadProfile } from '../account/profile'
 import { DateStrip } from '../log/DateStrip'
 import { SyncBanner } from '../log/SyncBanner'
@@ -10,7 +10,7 @@ import { FoodPage } from '../food/FoodPage'
 import { DayPhotos } from '../photos/DayPhotos'
 import '../food/food.css'
 import { DAYS, DAY_LABEL, dayIdOf, todayISO, type DayId, type Overrides, type WeekPlan } from '../plan'
-import { formatClock, isClock, type Clock } from './clock'
+import { isClock, type Clock } from './clock'
 import {
   dateOverride, gymTimeOn, withDateTime, withWeeklyTime, withoutDateTime, type FuelSchedule,
 } from './schedule'
@@ -126,6 +126,7 @@ export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, 
             onSignIn={onSignIn}
             onClose={onClose}
             burnedKcal={burnedKcal}
+            userId={userId}
           />
           <DayPhotos date={date} />
           </>
@@ -236,21 +237,4 @@ export function FuelPage({ date, onDate, plan, overrides, schedule, onSchedule, 
   )
 }
 
-export function FuelHomeCard({ plan, onOpen }: { plan: ReturnType<typeof suggestFuel>; onOpen: () => void }) {
-  const meal = nextMeal(plan)
-  return (
-    <button type="button" className="fuel-home" onClick={onOpen}>
-      <ForkKnife className="icon" size={20} aria-hidden />
-      <span>
-        <b>{plan.rest ? 'No gym today' : plan.headline}</b>
-        <small>
-          {plan.rest
-            ? 'Set a time if you train anyway'
-            : meal
-              ? `${meal.when} · ${meal.carbs_g} g carbs · ${meal.protein_g} g protein`
-              : plan.gymWhen ? `Gym at ${formatClock(plan.gymClock!)}` : 'Open fuel plan'}
-        </small>
-      </span>
-    </button>
-  )
-}
+export { FuelHomeCard } from './FuelHomeCard'

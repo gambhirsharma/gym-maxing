@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { SESSION_ENDED, UNREACHABLE } from '../account/backend'
-import { foodOn, upsertFood, type FoodEntry } from '../food/food'
+import { foodOn, toFoodEntry, upsertFood, type FoodEntry } from '../food/food'
 import type { Overrides, PlanOverride, WeekPlan } from '../plan'
 import { normalizeBodyWeight, sortBodyWeights, upsertBodyWeight, type BodyWeight } from './bodyWeight'
 import type { LoggedSet } from './load'
@@ -413,14 +413,15 @@ export function offlineStore(userId: string, cloud: CloudStore): WorkoutStore {
       const error = await load(() => cloud.foodOn(date), (r) => {
         cache.food = [...(cache.food ?? []).filter((f) => f.eaten_on !== date), ...r.entries]
       })
-      return { entries: foodOn(view().food ?? [], date), error: other(error) }
+      const entries = (view().food ?? []).flatMap((row) => toFoodEntry(row as unknown as Record<string, unknown>) ?? [])
+      return { entries: foodOn(entries, date), error: other(error) }
     },
     async allFood() {
       const { entries, error } = await cloud.allFood()
       if (error) return { entries, error }
       const all: Cache = { sets: [], food: entries }
       outbox().forEach((e) => apply(all, e))
-      return { entries: all.food ?? [], error: null }
+      return { entries: (all.food ?? []).flatMap((row) => toFoodEntry(row as unknown as Record<string, unknown>) ?? []), error: null }
     },
     saveFood: async (entry) => enqueue(`food:${entry.id}`, { op: 'food', id: entry.id, entry }),
     deleteFood: async (id) => enqueue(`food:${id}`, { op: 'food', id, entry: null }),

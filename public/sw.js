@@ -1,8 +1,24 @@
-const CACHE = 'gymmaxing-shell-v3'
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/model/body.glb', '/logo.svg', '/brand/icon-192.png']
+const CACHE = 'gymmaxing-shell-v5'
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/model/body.glb', '/logo.svg', '/brand/icon-192.png', '/brand/icon-512.png']
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()))
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE)
+    // Cache each file on its own so a missing extra asset cannot block the shell.
+    await Promise.all(SHELL.map((url) => cache.add(url).catch(() => undefined)))
+    try {
+      const res = await fetch('/sw-assets.json', { cache: 'no-store' })
+      if (res.ok) {
+        const urls = await res.json()
+        if (Array.isArray(urls)) {
+          await Promise.all(urls.map((url) => cache.add(url).catch(() => undefined)))
+        }
+      }
+    } catch {
+      /* first install can happen before the asset list exists */
+    }
+    await self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', (event) => {
@@ -11,8 +27,8 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-function isFreshFirst(req, url) {
-  return req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html') || url.pathname.startsWith('/assets/')
+function isNavigate(req, url) {
+  return req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')
 }
 
 self.addEventListener('fetch', (event) => {
@@ -30,17 +46,19 @@ self.addEventListener('fetch', (event) => {
       return res
     }
     try {
-      if (isFreshFirst(req, url)) {
+      if (isNavigate(req, url)) {
         return await put(await fetch(req))
       }
-      if (hit) return hit
+      // Hashed build files and the 3D model are stable once cached.
+      if (hit && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/model/'))) return hit
+      if (hit && !url.pathname.startsWith('/assets/')) {
+        void fetch(req).then((res) => { if (res.ok) void cache.put(req, res.clone()) }).catch(() => undefined)
+        return hit
+      }
       return await put(await fetch(req))
     } catch {
       if (hit) return hit
-      // A missing script or stylesheet must not be answered with the HTML shell.
-      if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
-        return cache.match('/') || Response.error()
-      }
+      if (isNavigate(req, url)) return cache.match('/') || cache.match('/index.html') || Response.error()
       return Response.error()
     }
   })())

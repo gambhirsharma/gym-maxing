@@ -14,5 +14,8 @@ ios/App/output
 **/*.xcuserstate
 DerivedData
 
+public/mediapipe/wasm
+.vitest/
+
 .secrets/
 /amplify.local.json

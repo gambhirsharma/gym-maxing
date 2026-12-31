@@ -71,6 +71,7 @@ export function MachineSnap({ signedIn, onSignIn, onPick, onClose }: {
               <input
                 type="file"
                 accept="image/*"
+                capture="environment"
                 disabled={busy}
                 onChange={(e) => {
                   void run(e.target.files?.[0])

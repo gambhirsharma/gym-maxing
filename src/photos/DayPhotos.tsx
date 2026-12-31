@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Camera, Trash, X } from '@phosphor-icons/react'
 import { preparePhoto } from '../food/estimate'
-import { deleteMealPhoto, keepPhotosEnabled, listMealPhotos, saveMealPhoto, type MealPhoto } from './store'
+import { deleteMealPhoto, keepPhotosEnabled, listMealPhotos, saveMealPhoto, updateMealPhoto, type MealPhoto } from './store'
 import './photos.css'
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
@@ -49,6 +49,7 @@ export function DayPhotos({ date }: { date: string }) {
         id: crypto.randomUUID(),
         eaten_on: date,
         meal,
+        food_id: null,
         created_at: new Date().toISOString(),
         jpeg,
       })
@@ -76,7 +77,7 @@ export function DayPhotos({ date }: { date: string }) {
         </select>
         <label className="btn-quiet food-pick">
           <Camera size={16} aria-hidden /> Add photo
-          <input type="file" accept="image/*" onChange={(e) => { void add(e.target.files?.[0]); e.target.value = '' }} />
+          <input type="file" accept="image/*" capture="environment" onChange={(e) => { void add(e.target.files?.[0]); e.target.value = '' }} />
         </label>
       </div>
       {error && <p className="form-msg error" role="alert">{error}</p>}
@@ -107,6 +108,19 @@ export function DayPhotos({ date }: { date: string }) {
         <div className="session-sheet" role="presentation" onClick={() => setOpen(null)}>
           <div className="session-sheet-card" role="dialog" aria-modal="true" aria-label="Meal photo" onClick={(e) => e.stopPropagation()}>
             <img src={open.jpeg} alt={open.meal ?? 'Meal'} />
+            <select
+              aria-label="Meal tag"
+              value={open.meal ?? 'lunch'}
+              onChange={(e) => {
+                const meal = e.target.value as MealPhoto['meal']
+                void updateMealPhoto(open.id, { meal }).then(() => {
+                  setOpen({ ...open, meal })
+                  reload()
+                }).catch(() => setError('That photo tag couldn’t be saved.'))
+              }}
+            >
+              {MEALS.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
             <button type="button" className="btn-quiet" onClick={() => setOpen(null)}><X size={16} aria-hidden /> Close</button>
           </div>
         </div>

@@ -411,7 +411,7 @@ button:not(:disabled):active { transform: scale(0.97); }
 
 /* Touch: muscle info docks as a card above the view toggle instead of following the finger */
 .tooltip {
-  position: absolute; z-index: 10; left: 8px; right: 8px; bottom: calc(100dvh - var(--sheet-top) + 62px); font-size: 13px;
+  position: absolute; z-index: 10; left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); bottom: calc(100dvh - var(--sheet-top) + 62px); font-size: 13px;
   pointer-events: none; border-radius: 16px; padding: 10px 14px;
   display: flex; flex-direction: column; gap: 4px;
 }
@@ -480,7 +480,7 @@ button:not(:disabled):active { transform: scale(0.97); }
   position: fixed; inset: 0; z-index: 80;
   display: grid; place-items: center;
   background: var(--bg);
-  padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+  padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));
 }
 .start-splash.leaving { animation: splash-out 0.42s var(--spring) forwards; pointer-events: none; }
 .start-splash-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; }

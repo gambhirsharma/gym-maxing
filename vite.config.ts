@@ -1,3 +1,6 @@
+import { spawnSync } from 'node:child_process'
+import { readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -45,6 +48,33 @@ const localBackend: ProxyOptions = {
   },
 }
 
+function poseAssets(): Plugin {
+  return {
+    name: 'pose-assets',
+    buildStart() {
+      spawnSync(process.execPath, ['scripts/copy-pose-assets.mjs'], { stdio: 'inherit' })
+    },
+  }
+}
+
+/** Writes the hashed client files so the service worker can cache the app shell on first install. */
+function swPrecache(): Plugin {
+  return {
+    name: 'sw-precache',
+    apply: 'build',
+    closeBundle() {
+      const dir = join(process.cwd(), 'dist', 'assets')
+      let files: string[] = []
+      try {
+        files = readdirSync(dir).filter((name) => /\.(js|css)$/.test(name)).map((name) => `/assets/${name}`)
+      } catch {
+        files = []
+      }
+      writeFileSync(join(process.cwd(), 'dist', 'sw-assets.json'), JSON.stringify(files))
+    },
+  }
+}
+
 function nativePreflight(): Plugin {
   const handle = (req: { method?: string; headers: { origin?: string } }, res: { statusCode: number; setHeader: (k: string, v: string) => void; end: () => void }, next: () => void) => {
     const cors = nativeCorsHeaders(req.headers.origin)
@@ -78,7 +108,7 @@ const backendProxy = {
 // in browser code (the publishable key only grants anon / the signed-in user;
 // row level security protects the data).
 export default defineConfig({
-  plugins: [react(), nativePreflight()],
+  plugins: [react(), poseAssets(), nativePreflight(), swPrecache()],
   server: {
     // Lets a phone open the dev server through `tailscale serve` (https://<machine>.<tailnet>.ts.net).
     allowedHosts: ['.ts.net'],

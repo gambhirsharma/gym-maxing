@@ -13,6 +13,8 @@ export type VoiceHistorySet = {
   exercise_code: string
   reps: number | null
   weight_kg: number | null
+  /** Day the set was logged. Same-as-last-time keeps only the latest day. */
+  performed_on?: string
 }
 
 export type VoiceParseContext = {
@@ -329,6 +331,8 @@ function parseSameAsLast(text: string, ctx: VoiceParseContext | undefined): Voic
   let rows = session
   if (!('error' in named)) rows = session.filter((s) => s.exercise_code === named.code)
   else if (ctx?.currentExercise) rows = session.filter((s) => s.exercise_code === ctx.currentExercise)
+  const latest = [...new Set(rows.map((s) => s.performed_on).filter((d): d is string => Boolean(d)))].sort().at(-1)
+  if (latest) rows = rows.filter((s) => !s.performed_on || s.performed_on === latest)
   if (!rows.length) return fail('Last session has no sets for that exercise.')
   return { sets: groupHistory(rows), error: null }
 }

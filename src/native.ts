@@ -92,6 +92,23 @@ export async function hapticSet() {
   }
 }
 
+/** Rest is over. iOS ignores navigator.vibrate, so native builds use Haptics. */
+export async function hapticRest() {
+  if (isNativeApp()) {
+    try {
+      await Haptics.notification({ type: NotificationType.Warning })
+    } catch {
+      /* ignore */
+    }
+    return
+  }
+  try {
+    navigator.vibrate?.([180, 80, 180])
+  } catch {
+    /* no vibration */
+  }
+}
+
 let awake = 0
 let webLock: WakeLockSentinel | null = null
 

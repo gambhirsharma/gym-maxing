@@ -7,6 +7,7 @@ import {
   type VoiceParseContext,
   type VoiceSet,
 } from './voiceParse'
+import { nativeSpeechReady, speechNativeAvailable, startNativeSpeech, stopNativeSpeech } from './nativeSpeech'
 import './voice.css'
 
 export type VoiceLogProps = {
@@ -67,11 +68,11 @@ function fromDraft(d: Draft): VoiceSet | null {
   const reps = d.reps.trim() === '' ? null : Number(d.reps)
   const weight = d.weight_kg.trim() === '' ? null : Number(d.weight_kg)
   const setsCount = Math.max(1, Math.round(Number(d.setsCount) || 1))
-  if (reps != null && !Number.isFinite(reps)) return null
+  if (reps == null || !Number.isFinite(reps) || reps <= 0) return null
   if (weight != null && !Number.isFinite(weight)) return null
   const row: VoiceSet = {
     exercise_code: d.exercise_code,
-    reps: reps == null ? null : Math.round(reps),
+    reps: Math.round(reps),
     weight_kg: weight,
   }
   if (setsCount > 1) row.setsCount = setsCount
@@ -102,7 +103,7 @@ export function VoiceLog({
   const holdRef = useRef(false)
   const transcriptRef = useRef('')
   const ignoreEndRef = useRef(false)
-  const [speechOk, setSpeechOk] = useState(false)
+  const [speechOk, setSpeechOk] = useState(() => speechNativeAvailable() || Boolean(speechCtor()))
   const [listening, setListening] = useState(false)
   const [transcript, setTranscript] = useState('')
   const [typed, setTyped] = useState('')
@@ -111,12 +112,17 @@ export function VoiceLog({
   const [forceTyped, setForceTyped] = useState(false)
 
   useEffect(() => {
+    if (speechNativeAvailable()) {
+      void nativeSpeechReady().then(setSpeechOk)
+      return
+    }
     setSpeechOk(Boolean(speechCtor()))
   }, [])
 
   useEffect(() => () => {
     recRef.current?.abort()
     recRef.current = null
+    void stopNativeSpeech()
   }, [])
 
   const applyParse = (text: string) => {
@@ -135,12 +141,37 @@ export function VoiceLog({
   const stopListening = () => {
     holdRef.current = false
     recRef.current?.stop()
+    void stopNativeSpeech()
     setListening(false)
+    if (speechNativeAvailable()) {
+      const heard = transcriptRef.current
+      if (heard.trim()) applyParse(heard)
+    }
   }
 
   const startListening = () => {
+    if (disabled) return
+    if (speechNativeAvailable()) {
+      ignoreEndRef.current = false
+      setError(null)
+      setDrafts(null)
+      transcriptRef.current = ''
+      setTranscript('')
+      holdRef.current = true
+      setListening(true)
+      void startNativeSpeech((text) => {
+        transcriptRef.current = text
+        setTranscript(text)
+      }).catch((err: unknown) => {
+        holdRef.current = false
+        setListening(false)
+        setForceTyped(true)
+        setError(err instanceof Error ? err.message : 'Voice input is not available. Type the set instead.')
+      })
+      return
+    }
     const Ctor = speechCtor()
-    if (!Ctor || disabled) return
+    if (!Ctor) return
     if (recRef.current) {
       ignoreEndRef.current = true
       recRef.current.abort()
@@ -204,6 +235,7 @@ export function VoiceLog({
     ignoreEndRef.current = true
     recRef.current?.abort()
     recRef.current = null
+    void stopNativeSpeech()
     holdRef.current = false
     transcriptRef.current = ''
     setListening(false)

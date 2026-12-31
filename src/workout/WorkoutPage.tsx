@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, CaretDown, Check, CheckCircle, Flag, Microphone, Moon, X } from '@phosphor-icons/react'
-import { loadProfile, type Units } from '../account/profile'
+import { fromDisplayWeight, loadProfile, toDisplayWeight, type Units } from '../account/profile'
 import { DayExtras } from '../log/DayExtras'
 import { DateStrip } from '../log/DateStrip'
 import { latestBodyWeight, normalizeBodyWeight } from '../log/bodyWeight'
@@ -15,6 +15,7 @@ import type { Progress } from './progress'
 import { BodyWeightStep, ConfirmEnd, ConfirmRemove } from './SessionSheets'
 import { SetCounter, type SetActions } from './SetCounter'
 import { keepAwake } from '../native'
+import { writeHealthWeight } from '../health/nativeHealth'
 import { MachineCard } from '../MachineCard'
 import { MachineSnap } from './MachineSnap'
 import { VoiceLog } from './VoiceLog'
@@ -64,7 +65,29 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
   const [restSignal, setRestSignal] = useState(0)
   const [snap, setSnap] = useState(false)
   const [voice, setVoice] = useState(false)
+  const [dayWeight, setDayWeight] = useState('')
+  const [weightNote, setWeightNote] = useState<string | null>(null)
   const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    if (!store) {
+      setDayWeight('')
+      return
+    }
+    let alive = true
+    void Promise.all([
+      store.loadBodyWeights(),
+      userId ? loadProfile(userId) : Promise.resolve({ profile: null, error: null }),
+    ]).then(([weights, profile]) => {
+      if (!alive) return
+      const u = profile.profile?.units ?? 'metric'
+      setUnits(u)
+      const row = weights.rows.find((w) => w.measured_on === date)
+      setDayWeight(row ? String(toDisplayWeight(row.weight_kg, u)) : '')
+    })
+    return () => {
+      alive = false
+    }
+  }, [store, date, userId])
   useEffect(() => {
     setOpen(null)
     setSheet(null)
@@ -141,10 +164,9 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
     else setSheet(null)
   }
 
-  const previousDay = [...new Set((allSets ?? sets).map((s) => s.performed_on).filter((d) => d < date))].sort().at(-1)
-  const lastSession = previousDay
-    ? (allSets ?? sets).filter((s) => s.performed_on === previousDay).map((s) => ({ exercise_code: s.exercise_code, reps: s.reps, weight_kg: s.weight_kg }))
-    : null
+  const lastSession = (allSets ?? sets)
+    .filter((s) => s.performed_on < date)
+    .map((s) => ({ exercise_code: s.exercise_code, reps: s.reps, weight_kg: s.weight_kg, performed_on: s.performed_on }))
   const openLast = (open ? sets.filter((s) => s.exercise_code === open).at(-1) : null) ?? sets.at(-1) ?? null
 
   const openMachine = (code: string) => {
@@ -255,6 +277,37 @@ export function WorkoutPage({ date, onDate, plan, overrides, dayPlan, muscles, p
       <main className="workout-body">
         <DateStrip date={date} onDate={onDate} plan={plan} overrides={overrides} />
         <SyncBanner store={store} onSignIn={onSignIn} />
+        {store && (
+          <form
+            className="day-weight"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const kg = normalizeBodyWeight(fromDisplayWeight(Number(dayWeight.replace(',', '.')), units))
+              if (kg == null) {
+                setWeightNote('Enter a weight between 20 and 400 kg.')
+                return
+              }
+              void store.saveBodyWeight({ measured_on: date, weight_kg: kg }).then((err) => {
+                setWeightNote(err ?? 'Weight saved for this day.')
+                if (!err) void writeHealthWeight(kg, date)
+              })
+            }}
+          >
+            <label>
+              Weight
+              <input
+                inputMode="decimal"
+                value={dayWeight}
+                aria-label={`Body weight for ${date}`}
+                placeholder={units === 'metric' ? 'kg' : 'lb'}
+                onChange={(e) => setDayWeight(e.target.value)}
+              />
+              <span>{units === 'metric' ? 'kg' : 'lb'}</span>
+            </label>
+            <button type="submit" className="pill">Save</button>
+            {weightNote && <small className="muted" role="status">{weightNote}</small>}
+          </form>
+        )}
         {syncError && <p className="form-msg error" role="alert">{syncError}</p>}
         {actionError && <p className="form-msg error" role="alert">{actionError}</p>}
         <div className="workout-tools">

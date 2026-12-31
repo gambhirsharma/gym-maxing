@@ -52,7 +52,7 @@ export function PoseCounter({ exercise, initialReps = 0, onConfirm, onClose }: P
   const rafRef = useRef(0)
   const lastVideoTime = useRef(-1)
 
-  const [facing, setFacing] = useState<FacingMode>('environment')
+  const [facing, setFacing] = useState<FacingMode>('user')
   const [reps, setReps] = useState(() => Math.max(0, Math.min(200, initialReps)))
   const [counting, setCounting] = useState(false)
   const [status, setStatus] = useState('Starting camera…')
@@ -196,7 +196,7 @@ export function PoseCounter({ exercise, initialReps = 0, onConfirm, onClose }: P
       if (machineRef.current.reps > prev) {
         const next = Math.min(200, repsRef.current + 1)
         setCount(next)
-        speak(String(next))
+        if (!window.speechSynthesis?.speaking) speak(String(next))
         void hapticRep()
       }
     }
@@ -237,7 +237,7 @@ export function PoseCounter({ exercise, initialReps = 0, onConfirm, onClose }: P
       <p className="pose-notice">{NOTICE}</p>
 
       <div className={`pose-stage${facing === 'user' ? ' mirror' : ''}`}>
-        <video ref={videoRef} playsInline muted autoPlay />
+        <video ref={videoRef} playsInline muted autoPlay disablePictureInPicture />
         <canvas ref={canvasRef} aria-hidden />
         {cue && <p className="pose-cue" role="status">{cue}</p>}
         <div className="pose-count" aria-live="polite">

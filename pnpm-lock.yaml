@@ -29,6 +29,9 @@ importers:
       '@capacitor-community/keep-awake':
         specifier: ^9.0.0
         version: 9.0.0(@capacitor/core@9.2.1)
+      '@capacitor-community/speech-recognition':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.2.1)
       '@capacitor/android':
         specifier: ^9.2.1
         version: 9.2.1(@capacitor/core@9.2.1)
@@ -53,6 +56,9 @@ importers:
       '@capacitor/status-bar':
         specifier: ^9.0.3
         version: 9.0.3(@capacitor/core@9.2.1)
+      '@capgo/capacitor-health':
+        specifier: ^9.0.1
+        version: 9.0.1(@capacitor/core@9.2.1)
       '@mediapipe/tasks-vision':
         specifier: ^1.5.0
         version: 1.5.0
@@ -315,6 +321,11 @@ packages:
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
 
+  '@capacitor-community/speech-recognition@9.0.0':
+    resolution: {integrity: sha512-khdoOkvS+uc+j9KF2trG1uFNBk8zh96Uq4PWxkjc7/uLbX6tncY9PwOnHXsqPvufJcuLzBEknCvFkEfSdQHNzA==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
   '@capacitor/android@9.2.1':
     resolution: {integrity: sha512-6U/jg0N04i8FUIYlUOOp6020K4jQm5d57Vv+cq45bdNlMtQ9EbtXBJ2Jt3N+FKMnujU85z1zvo5OReLCApoXmQ==}
     peerDependencies:
@@ -357,6 +368,11 @@ packages:
     resolution: {integrity: sha512-hmvIxOZR/wOLOtpjrM0jju41f1iffsbRG8MfqtcmHTduUE7k/z2tCu6DF5aNQ3J49ht+x65vv3tmRV8hgdoqoA==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
+
+  '@capgo/capacitor-health@9.0.1':
+    resolution: {integrity: sha512-MSbTYbNw6PHquWlK02SQiRaynBpHlbuhc9/csCYXz8yTStd0xm/X7R5IoZuQuXQAfYdsPRQvOfgrznJX1MODsQ==}
+    peerDependencies:
+      '@capacitor/core': ^9.0.0
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
@@ -2374,6 +2390,10 @@ snapshots:
     dependencies:
       '@capacitor/core': 9.2.1
 
+  '@capacitor-community/speech-recognition@9.0.0(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
+
   '@capacitor/android@9.2.1(@capacitor/core@9.2.1)':
     dependencies:
       '@capacitor/core': 9.2.1
@@ -2427,6 +2447,10 @@ snapshots:
       '@capacitor/core': 9.2.1
 
   '@capacitor/status-bar@9.0.3(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
+
+  '@capgo/capacitor-health@9.0.1(@capacitor/core@9.2.1)':
     dependencies:
       '@capacitor/core': 9.2.1
 

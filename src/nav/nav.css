@@ -21,7 +21,7 @@
   .app.phone { height: calc(100dvh - var(--tabbar)); }
   .tabbar {
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
-    position: fixed; left: 14px; right: 14px; bottom: calc(10px + var(--safe-bottom)); z-index: 40;
+    position: fixed; left: max(14px, var(--safe-left)); right: max(14px, var(--safe-right)); bottom: calc(10px + var(--safe-bottom)); z-index: 40;
     padding: 6px;
     border-radius: 28px;
     background: color-mix(in srgb, var(--panel) 78%, transparent);

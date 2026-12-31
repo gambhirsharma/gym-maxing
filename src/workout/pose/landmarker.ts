@@ -1,21 +1,22 @@
 import type { Point } from './angles'
 
 /**
- * WASM is fetched from jsDelivr so the app does not vendor the ~13 MB binaries.
- *
- * Pin the version to the installed package, for example:
- *   https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm
- *
- * Local / offline alternative: copy `node_modules/@mediapipe/tasks-vision/wasm`
- * to `public/mediapipe/wasm` and pass `/mediapipe/wasm` to FilesetResolver.forVisionTasks.
- *
- * The pose model (.task) is downloaded from Google's MediaPipe model CDN.
+ * Prefer the bundled pose model and WASM so a gym iPhone can count reps without
+ * the CDN. The CDN is the fallback when those files were not copied into the build.
  * Camera frames are never uploaded; inference stays on this device.
  */
+export const VISION_WASM_LOCAL = '/mediapipe/wasm'
+export const POSE_MODEL_LOCAL = '/mediapipe/pose_landmarker_lite.task'
 export const VISION_WASM_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm'
-
 export const POSE_MODEL_CDN =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'
+
+export function poseAssetPlan() {
+  return [
+    { wasm: VISION_WASM_LOCAL, model: POSE_MODEL_LOCAL },
+    { wasm: VISION_WASM_CDN, model: POSE_MODEL_CDN },
+  ]
+}
 
 export type PoseLandmarkerHandle = {
   detect: (video: HTMLVideoElement, timestampMs: number) => Point[] | null
@@ -76,10 +77,11 @@ async function importTasksVision(): Promise<VisionModule> {
 async function createWithDelegate(
   PoseLandmarker: VisionModule['PoseLandmarker'],
   vision: unknown,
+  modelAssetPath: string,
   delegate: 'GPU' | 'CPU',
 ): Promise<PoseLandmarkerLike> {
   return PoseLandmarker.createFromOptions(vision, {
-    baseOptions: { modelAssetPath: POSE_MODEL_CDN, delegate },
+    baseOptions: { modelAssetPath, delegate },
     runningMode: 'VIDEO',
     numPoses: 1,
     minPoseDetectionConfidence: 0.5,
@@ -88,29 +90,31 @@ async function createWithDelegate(
   })
 }
 
+async function createLandmarker(mod: VisionModule, wasm: string, model: string) {
+  const vision = await mod.FilesetResolver.forVisionTasks(wasm)
+  try {
+    return await createWithDelegate(mod.PoseLandmarker, vision, model, 'GPU')
+  } catch {
+    return await createWithDelegate(mod.PoseLandmarker, vision, model, 'CPU')
+  }
+}
+
 /** Load MediaPipe Pose Landmarker. Throws PoseUnavailableError with a message the UI can show. */
 export async function createPoseLandmarker(): Promise<PoseLandmarkerHandle> {
-  const { FilesetResolver, PoseLandmarker } = await importTasksVision()
-  let vision: unknown
-  try {
-    vision = await FilesetResolver.forVisionTasks(VISION_WASM_CDN)
-  } catch {
-    throw new PoseUnavailableError(
-      'Could not download the pose model. Check your connection, or count reps by hand.',
-    )
-  }
-
-  let landmarker: PoseLandmarkerLike
-  try {
-    landmarker = await createWithDelegate(PoseLandmarker, vision, 'GPU')
-  } catch {
+  const mod = await importTasksVision()
+  let landmarker: PoseLandmarkerLike | null = null
+  for (const assets of poseAssetPlan()) {
     try {
-      landmarker = await createWithDelegate(PoseLandmarker, vision, 'CPU')
+      landmarker = await createLandmarker(mod, assets.wasm, assets.model)
+      break
     } catch {
-      throw new PoseUnavailableError(
-        'Could not start pose tracking on this device. Count reps by hand.',
-      )
+      landmarker = null
     }
+  }
+  if (!landmarker) {
+    throw new PoseUnavailableError(
+      'Could not start pose tracking on this device. Count reps by hand.',
+    )
   }
 
   return {

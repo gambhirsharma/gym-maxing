@@ -1,14 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, SkipForward, Timer } from '@phosphor-icons/react'
+import { hapticRest } from '../native'
 import {
   addRest, elapsedMs, finishClock, formatElapsed, formatRest, loadTimer, nextRestLength,
   resetClock, restLeftMs, restOver, saveTimer, setRestLength, skipRest, startClock, startRest,
   type TimerState,
 } from './timer'
 
+let audio: AudioContext | null = null
+
+/** iOS only plays a later beep if the audio context was started from a tap. */
+function unlockAudio() {
+  try {
+    audio ??= new AudioContext()
+    if (audio.state === 'suspended') void audio.resume()
+  } catch {
+    /* audio blocked */
+  }
+}
+
 function beep() {
   try {
-    const ctx = new AudioContext()
+    const ctx = audio ?? new AudioContext()
+    audio = ctx
+    if (ctx.state === 'suspended') void ctx.resume()
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
     osc.frequency.value = 880
@@ -17,15 +32,10 @@ function beep() {
     gain.connect(ctx.destination)
     osc.start()
     osc.stop(ctx.currentTime + 0.18)
-    osc.onended = () => void ctx.close()
   } catch {
     /* audio blocked */
   }
-  try {
-    navigator.vibrate?.([180, 80, 180])
-  } catch {
-    /* no vibration */
-  }
+  void hapticRest()
 }
 
 /** Header clock. It ticks on its own interval so the workout page does not re-render every second. */
@@ -51,6 +61,7 @@ export function WorkoutTimer({ date, today, restSignal }: {
 
   useEffect(() => {
     if (date !== today || restSignal <= 0) return
+    unlockAudio()
     persist(startRest(loadTimer(today), Date.now()))
     announced.current = false
     // persist is stable enough for this signal.
@@ -64,7 +75,11 @@ export function WorkoutTimer({ date, today, restSignal }: {
 
   const over = restOver(state, now)
   useEffect(() => {
-    if (!over || announced.current) return
+    if (!over) {
+      announced.current = false
+      return
+    }
+    if (announced.current) return
     announced.current = true
     beep()
   }, [over])
@@ -84,7 +99,7 @@ export function WorkoutTimer({ date, today, restSignal }: {
         <Timer size={16} aria-hidden />
         <b className="tabular">{finished ? `Done in ${formatElapsed(elapsedMs(state, now))}` : formatElapsed(elapsedMs(state, now))}</b>
         {!running && !finished && (
-          <button type="button" className="pill" onClick={() => persist(startClock(state, Date.now()))}>
+          <button type="button" className="pill" onClick={() => { unlockAudio(); persist(startClock(state, Date.now())) }}>
             <Play size={14} aria-hidden /> Start
           </button>
         )}
@@ -105,7 +120,7 @@ export function WorkoutTimer({ date, today, restSignal }: {
           {state.restLength}s
         </button>
         {!resting && !over && (
-          <button type="button" className="pill" onClick={() => { persist(startRest(state, Date.now())); announced.current = false }}>
+          <button type="button" className="pill" onClick={() => { unlockAudio(); persist(startRest(state, Date.now())); announced.current = false }}>
             Rest
           </button>
         )}
@@ -116,7 +131,7 @@ export function WorkoutTimer({ date, today, restSignal }: {
             <span style={{ width: `${over ? 100 : restPct}%` }} />
           </div>
           <b className="tabular">{over ? 'Rest over' : formatRest(left)}</b>
-          <button type="button" className="pill" onClick={() => persist(addRest(state, Date.now()))}>+15s</button>
+          <button type="button" className="pill" onClick={() => { unlockAudio(); persist(addRest(state, Date.now())); announced.current = false }}>+15s</button>
           <button type="button" className="pill" onClick={() => persist(skipRest(state))}>
             <SkipForward size={14} aria-hidden /> Skip
           </button>

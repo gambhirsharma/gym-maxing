@@ -24,9 +24,9 @@ It's built for people who walk into a gym full of machines and don't know what t
 - 📸 **Food calories.** On the Fuel tab, take a photo of a meal or describe it, and Amazon Bedrock estimates calories, protein, carbs and fat. Check and correct the numbers before saving, or enter a meal by hand. Set daily calorie and protein goals. Photos aren't stored unless you turn on keeping copies on this device. See [AI food estimates](#ai-food-estimates).
 - ⏱️ **Workout timers.** A session clock and a rest countdown sit on today's workout. Rest starts after Next set or Next machine, with +15s and Skip.
 - 📷 **Snap a machine.** Photograph a machine on the Workout tab. The app matches it to the catalog and opens that counter, or you can pick the machine by hand. Photos are not stored.
-- 🎙️ **Voice log.** Hold the mic and say a set. Confirm the parsed chips before anything is saved.
+- 🎙️ **Voice log.** Hold the mic and say a set. Confirm the parsed chips before anything is saved. The iPhone app uses the device speech recognizer; the website uses the browser.
 - 🧍 **Machine cards.** Focus an exercise to see a drawing and setup tips. On a phone the card sits in the plan or workout list; on a wide screen it sits next to the body.
-- 📈 **Recovery and coach.** Home tints idle muscles by how recovered they are, and the daily coach uses that recovery plus your plan. Account can import an Apple Health zip or `export.xml` and chart weigh-ins. Heart rate, sleep and steps are previewed from the export.
+- 📈 **Recovery and coach.** Home tints idle muscles by how recovered they are, and the daily coach uses that recovery plus your plan. The iPhone app can import Apple Health, and the website can import a Health zip or `export.xml`. Weigh-ins are charted. Heart rate, sleep and steps are previewed.
 - 🏃 **Treadmill.** Cardio is logged as time, speed and calories. Pace and distance are shown from time and speed. Apply `migrations/20261229100000_treadmill_metrics.sql` so those fields can be stored.
 - 💾 **Saved plans and logs.** Signed in, your plan and log are stored in your account (Postgres with row level security). Signed out, they stay in this browser.
 - 📶 **Works through a bad signal.** Every set, plan edit and target is saved on the device first and uploaded when the connection returns, even if the page was closed in between.
@@ -35,9 +35,9 @@ It's built for people who walk into a gym full of machines and don't know what t
 
 **Planned** (see the [Roadmap](#roadmap))
 
-- ⌚ Native HealthKit, wearables, and HRV
+- ⌚ Wearables and HRV
 - ☁️ Optional private S3 storage for meal photos
-- 📱 TestFlight and real-device camera, pose, and voice checks
+- 📱 Real-device camera, pose, voice, HealthKit, and TestFlight checks on a Mac and iPhone
 
 ## Tech stack
 
@@ -77,7 +77,7 @@ pnpm test       # catalog, plan, logging, storage and API checks
 
 GitHub Actions runs the same tests and a production build on every push and pull request.
 
-The production build registers a service worker, so after the first visit the app shell and 3D model can open offline.
+The production build registers a service worker and precaches the app shell plus the 3D model, so a later visit can open offline. Apply `migrations/20261230120000_food_items.sql` when the backend is provisioned so edited meal items stay with the meal. Until that column exists, totals still save.
 
 ### Run the API (MCP endpoint) locally
 
@@ -140,6 +140,22 @@ pnpm ios:open                      # or: open ios/App/App.xcodeproj
 ```
 
 Pick your iPhone in Xcode and press Run. Trust the developer certificate on the phone if iOS asks.
+
+In Xcode, confirm the App target has the HealthKit capability and the `App.entitlements` file. On the phone, check:
+
+- Camera pose counting, with the model loaded from the app rather than the network
+- Hold-to-talk voice logging
+- Account → Your data → Import from Apple Health, then a weigh-in and End workout writing back to Health
+- Camera, microphone, speech, and Health permission prompts
+
+TestFlight still needs your Apple Developer team:
+
+```bash
+pnpm ios
+APPLE_TEAM_ID=ABCDE12345 pnpm ios:testflight
+```
+
+Upload `ios/App/output/export` with Transporter or Xcode Organizer. HealthKit must also be enabled for the `app.gymmaxing.ios` App ID in the Apple Developer portal.
 
 The bundled app is served from `https://localhost` inside the WebView, so sign-in uses token mode against the Tailscale backend. Later, point it at production:
 
@@ -221,6 +237,7 @@ Prompts: `import_routine` (routine text → weekly plan, with a confirmation ste
 │   ├── logo.svg            # App icon (Hex Rank-Up mark)
 │   ├── favicon.ico, apple-touch-icon.png, manifest.webmanifest
 │   ├── brand/              # Logo mark, wordmark, PWA icons, social preview image
+│   ├── mediapipe/          # On-device pose model; WASM is copied at build time
 │   └── model/
 │       ├── body.glb        # 3D body, one mesh group per muscle region
 │       └── ATTRIBUTION.md  # License for the 3D model
@@ -305,6 +322,7 @@ python scripts/build_model.py <cache_dir> public/model/body.glb
 - [x] Meal photo → calories and macros (Amazon Bedrock), with manual correction
 - [x] Machine photo → exercise identification and muscle map
 - [x] Apple Health export upload
+- [x] Apple Health read and write from the iPhone app
 - [ ] One wearable integration
 - [x] Muscle recovery model used by the daily coach
 - [x] AI coach for daily session recommendations

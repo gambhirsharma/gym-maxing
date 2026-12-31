@@ -57,6 +57,11 @@ export type SetPatch = Pick<LoggedSet, 'reps' | 'weight_kg'> & Partial<Pick<Logg
 const SET_COLUMNS = 'id, performed_on, exercise_code, set_index, reps, weight_kg, load_type, rpe, source, created_at, duration_min, speed_kmh, calories'
 
 const FOOD_COLUMNS = 'id, eaten_on, name, calories, protein_g, carbs_g, fat_g, source, created_at'
+const FOOD_COLUMNS_ITEMS = `${FOOD_COLUMNS}, items`
+
+function missingItemsColumn(error: { message?: string } | null | undefined) {
+  return Boolean(error?.message && /\bitems\b/i.test(error.message))
+}
 const toFood = (data: unknown) => ((data ?? []) as Record<string, unknown>[]).flatMap((r) => toFoodEntry(r) ?? [])
 
 /** numeric columns come back from the Data API as strings. */
@@ -246,32 +251,55 @@ export function cloudStore(userId: string): CloudStore {
       return keepLatestProfileWeight(userId, row.measured_on)
     },
     async foodOn(date) {
-      const { data, error, status } = await db()
+      let result = await db()
         .from('food_entries')
-        .select(FOOD_COLUMNS)
+        .select(FOOD_COLUMNS_ITEMS)
         .eq('user_id', userId)
         .eq('eaten_on', date)
         .order('created_at')
-      return { entries: toFood(data), error: friendlyError(error, status) }
+      if (missingItemsColumn(result.error)) {
+        result = await db()
+          .from('food_entries')
+          .select(FOOD_COLUMNS)
+          .eq('user_id', userId)
+          .eq('eaten_on', date)
+          .order('created_at') as typeof result
+      }
+      return { entries: toFood(result.data), error: friendlyError(result.error, result.status) }
     },
     async allFood() {
       const out: FoodEntry[] = []
       for (let from = 0; ; from += 1000) {
-        const { data, error, status } = await db()
+        let result = await db()
           .from('food_entries')
-          .select(FOOD_COLUMNS)
+          .select(FOOD_COLUMNS_ITEMS)
           .eq('user_id', userId)
           .order('eaten_on')
           .order('created_at')
           .order('id')
           .range(from, from + 999)
-        if (error) return { entries: out, error: friendlyError(error, status) }
-        out.push(...toFood(data))
-        if ((data ?? []).length < 1000) return { entries: out, error: null }
+        if (missingItemsColumn(result.error)) {
+          result = await db()
+            .from('food_entries')
+            .select(FOOD_COLUMNS)
+            .eq('user_id', userId)
+            .order('eaten_on')
+            .order('created_at')
+            .order('id')
+            .range(from, from + 999) as typeof result
+        }
+        if (result.error) return { entries: out, error: friendlyError(result.error, result.status) }
+        out.push(...toFood(result.data))
+        if ((result.data ?? []).length < 1000) return { entries: out, error: null }
       }
     },
     async saveFood(entry) {
-      const { error, status } = await db().from('food_entries').upsert({ user_id: userId, ...entry }, { onConflict: 'id' }).abortSignal(signal())
+      const row = { user_id: userId, ...entry }
+      let { error, status } = await db().from('food_entries').upsert(row, { onConflict: 'id' }).abortSignal(signal())
+      if (missingItemsColumn(error)) {
+        const { items: _items, ...withoutItems } = row
+        ;({ error, status } = await db().from('food_entries').upsert(withoutItems, { onConflict: 'id' }).abortSignal(signal()))
+      }
       return friendlyError(error, status)
     },
     async deleteFood(id) {
@@ -441,10 +469,13 @@ export const localStore: WorkoutStore = {
     return write(KEYS.weights, upsertBodyWeight(rows, { measured_on: row.measured_on, weight_kg }))
   },
   async foodOn(date) {
-    return { entries: foodOn(read<FoodEntry[]>(KEYS.food, []), date), error: null }
+    const entries = read<Record<string, unknown>[]>(KEYS.food, []).flatMap((row) => toFoodEntry(row) ?? [])
+    return { entries: foodOn(entries, date), error: null }
   },
   async allFood() {
-    const entries = read<FoodEntry[]>(KEYS.food, []).sort((a, b) => a.eaten_on.localeCompare(b.eaten_on) || a.created_at.localeCompare(b.created_at))
+    const entries = read<Record<string, unknown>[]>(KEYS.food, [])
+      .flatMap((row) => toFoodEntry(row) ?? [])
+      .sort((a, b) => a.eaten_on.localeCompare(b.eaten_on) || a.created_at.localeCompare(b.created_at))
     return { entries, error: null }
   },
   async saveFood(entry) {

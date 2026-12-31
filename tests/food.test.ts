@@ -6,7 +6,7 @@ import {
 } from '../src/food/food'
 
 const entry = (id: string, eaten_on: string, created_at: string, calories = 100): FoodEntry => ({
-  id, eaten_on, created_at, calories, name: id, protein_g: 1, carbs_g: 2, fat_g: 3, source: 'manual',
+  id, eaten_on, created_at, calories, name: id, protein_g: 1, carbs_g: 2, fat_g: 3, source: 'manual', items: [],
 })
 const status = (run: () => unknown) => {
   try {
@@ -36,6 +36,10 @@ describe('food numbers', () => {
   it('reads rows, and lists one date in the order it was logged', () => {
     expect(toFoodEntry({ ...entry('a', '2026-12-28T00:00:00Z', '1') })?.eaten_on).toBe('2026-12-28')
     expect(toFoodEntry({ id: 'a', name: 'x', eaten_on: 'nope' })).toBeNull()
+    expect(toFoodEntry({
+      ...entry('a', '2026-12-28', '1'),
+      items: [{ name: 'Rice', portion: '150 g', calories: 195, protein_g: 4, carbs_g: 42, fat_g: 0 }, { name: '' }],
+    })?.items).toEqual([{ name: 'Rice', portion: '150 g', calories: 195, protein_g: 4, carbs_g: 42, fat_g: 0 }])
     const rows = upsertFood([entry('b', '2026-12-28', '2'), entry('c', '2026-12-27', '0')], entry('a', '2026-12-28', '1'))
     expect(foodOn(rows, '2026-12-28').map((r) => r.id)).toEqual(['a', 'b'])
     expect(upsertFood(rows, entry('a', '2026-12-28', '1', 5))).toHaveLength(3)

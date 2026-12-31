@@ -58,6 +58,7 @@ delete env.GYM_IOS_LIVE_URL
 delete env.GYM_ANDROID_LIVE_URL
 if (live) env.GYM_ANDROID_LIVE_URL = targetUrl
 
+run('node', ['scripts/copy-pose-assets.mjs'], { env })
 if (!live || !existsSync('dist/index.html')) run('pnpm', ['exec', 'vite', 'build'], { env })
 run('pnpm', ['exec', 'cap', 'sync', 'android'], { env })
 

@@ -28,6 +28,10 @@
 	<string>Listen while you hold the mic to log a set by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turn what you say into a logged set.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Read body weight, steps, resting heart rate and sleep so GymMaxing can chart them.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Save weigh-ins and finished workouts to Apple Health when you ask.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -44,8 +48,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

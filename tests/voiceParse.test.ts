@@ -148,6 +148,21 @@ describe('parseVoiceLog', () => {
     })
   })
 
+  it('copies the latest earlier session for that exercise', () => {
+    const history: VoiceParseContext = {
+      lastSession: [
+        { exercise_code: 'A01', reps: 8, weight_kg: 40, performed_on: '2026-12-28' },
+        { exercise_code: 'B04', reps: 10, weight_kg: 15, performed_on: '2026-12-29' },
+        { exercise_code: 'B04', reps: 8, weight_kg: 20, performed_on: '2026-12-27' },
+      ],
+      currentExercise: 'B04',
+    }
+    expect(parseVoiceLog('same as last time', history)).toEqual({
+      sets: [{ exercise_code: 'B04', reps: 10, weight_kg: 15 }],
+      error: null,
+    })
+  })
+
   it('keeps one in one-arm exercise names', () => {
     expect(parseVoiceLog('one arm row 8 reps 20 kilos').sets[0]?.exercise_code).toBe('B12')
     expect(parseVoiceLog('One-arm Dumbbell Preacher Curl 8 reps 20 kilos').sets[0]?.exercise_code).toBe('D07')

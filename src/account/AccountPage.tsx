@@ -11,6 +11,8 @@ import { refreshSession, type SessionState, type SessionUser } from './useSessio
 import { latestBodyWeight, normalizeBodyWeight, type BodyWeight } from '../log/bodyWeight'
 import { WeightSpark } from '../log/WeightSpark'
 import { HealthImport } from '../health/HealthImport'
+import { HealthSync } from '../health/HealthSync'
+import { writeHealthWeight } from '../health/nativeHealth'
 import { deleteAllMealPhotos, keepPhotosEnabled, setKeepPhotos } from '../photos/store'
 import { collectExport, download, exportFilename, setsToCsv } from '../log/export'
 import { waitingChanges } from '../log/offline'
@@ -141,7 +143,10 @@ function SignedIn({ user, store, section, onSection }: {
     }
     if (!error && store && draft.weight_kg !== saved?.weight_kg) {
       const kg = normalizeBodyWeight(draft.weight_kg)
-      if (kg != null) await store.saveBodyWeight({ measured_on: todayISO(), weight_kg: kg })
+      if (kg != null) {
+        await store.saveBodyWeight({ measured_on: todayISO(), weight_kg: kg })
+        void writeHealthWeight(kg, todayISO())
+      }
     }
     setSaving(false)
     if (error) setSaveMsg({ ok: false, text: error })
@@ -278,6 +283,32 @@ function BodySection({ draft, set, store }: SectionProps & { store: WorkoutStore
   const [history, setHistory] = useState<BodyWeight[]>([])
   const [historyReady, setHistoryReady] = useState(false)
   const [historyError, setHistoryError] = useState<string | null>(null)
+  const [editDay, setEditDay] = useState<string | null>(null)
+  const [editWeight, setEditWeight] = useState('')
+  const reloadHistory = () => {
+    if (!store) return
+    store.loadBodyWeights().then(({ rows, error }) => {
+      setHistory(rows)
+      setHistoryError(error)
+      setHistoryReady(true)
+    })
+  }
+  const saveEditedWeight = (measuredOn: string) => {
+    if (!store) return
+    const kg = normalizeBodyWeight(fromDisplayWeight(Number(editWeight.replace(',', '.')), u))
+    if (kg == null) {
+      setHistoryError('Enter a weight between 20 and 400 kg.')
+      return
+    }
+    void store.saveBodyWeight({ measured_on: measuredOn, weight_kg: kg }).then((err) => {
+      if (!err) void writeHealthWeight(kg, measuredOn)
+      if (err) setHistoryError(err)
+      else {
+        setEditDay(null)
+        reloadHistory()
+      }
+    })
+  }
   useEffect(() => {
     if (!store) return
     let alive = true
@@ -338,7 +369,36 @@ function BodySection({ draft, set, store }: SectionProps & { store: WorkoutStore
             {history.slice(0, 12).map((row) => (
               <li key={row.measured_on}>
                 <span>{row.measured_on}</span>
-                <b>{toDisplayWeight(row.weight_kg, u)} {u === 'metric' ? 'kg' : 'lb'}</b>
+                {editDay === row.measured_on ? (
+                  <div className="weight-edit">
+                    <input
+                      inputMode="decimal"
+                      value={editWeight}
+                      aria-label={`Weight on ${row.measured_on}`}
+                      onChange={(e) => setEditWeight(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          saveEditedWeight(row.measured_on)
+                        }
+                      }}
+                    />
+                    <button type="button" className="pill" onClick={() => saveEditedWeight(row.measured_on)}>
+                      Save
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="linkish"
+                    onClick={() => {
+                      setEditDay(row.measured_on)
+                      setEditWeight(String(toDisplayWeight(row.weight_kg, u)))
+                    }}
+                  >
+                    {toDisplayWeight(row.weight_kg, u)} {u === 'metric' ? 'kg' : 'lb'}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -425,8 +485,10 @@ function PhotoPrivacyCard() {
           type="checkbox"
           checked={keep}
           onChange={(e) => {
-            setKeepPhotos(e.target.checked)
-            setKeep(e.target.checked)
+            const on = e.target.checked
+            setKeepPhotos(on)
+            setKeep(on)
+            if (!on) void deleteAllMealPhotos().catch(() => undefined)
           }}
         />
         <span>Keep meal photos on this device</span>
@@ -773,7 +835,29 @@ function DataSection({ user, store, profile }: { user: SessionUser; store: Worko
         </div>
       </Card>
       {msg && <p className={`form-msg ${msg.ok ? 'ok' : 'error'}`} role="status">{msg.text}</p>}
-      <Card title="Apple Health export" description="Upload the Health zip or export.xml. The file stays on this device. Weights are saved to your history. Heart rate, sleep and steps are previewed only.">
+      <Card title="Apple Health" description="On iPhone, import from Apple Health. On the website, upload the Health zip or export.xml. Weights are saved to your history. Heart rate, sleep and steps are previewed only.">
+        <HealthSync
+          onImport={(result) => {
+            if (!store) return
+            void (async () => {
+              let saved = 0
+              for (const row of result.weights) {
+                const failed = await store.saveBodyWeight({ measured_on: row.date, weight_kg: row.kg })
+                if (failed) {
+                  setMsg({ ok: false, text: saved ? `Saved ${saved} weigh-in${saved === 1 ? '' : 's'}, then stopped: ${failed}` : failed })
+                  return
+                }
+                saved++
+              }
+              const extra = result.restingHr.length + result.sleepHours.length + result.steps.length
+              const weights = `Imported ${saved} weigh-in${saved === 1 ? '' : 's'} from Apple Health.`
+              setMsg({
+                ok: true,
+                text: extra ? `${weights} Heart rate, sleep and steps were previewed and not saved.` : weights,
+              })
+            })()
+          }}
+        />
         <HealthImport
           onImport={(result) => {
             if (!store) return

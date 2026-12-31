@@ -13,6 +13,8 @@ export type FoodEntry = Nutrition & {
   name: string
   source: FoodSource
   created_at: string
+  /** Edited estimate rows. Empty when the meal was entered by hand or the column is missing. */
+  items: EstimatedItem[]
 }
 
 /** One food the model recognised in a meal. */
@@ -54,6 +56,21 @@ export function normalizeGoal(raw: unknown): number | null {
   return n >= GOAL_MIN && n <= GOAL_MAX ? n : null
 }
 
+export function toFoodItems(raw: unknown): EstimatedItem[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const row = item as Record<string, unknown>
+    const name = typeof row.name === 'string' ? row.name.trim().slice(0, 80) : ''
+    if (!name) return []
+    return [{
+      name,
+      portion: typeof row.portion === 'string' ? row.portion.slice(0, 40) : '',
+      ...cleanNutrition(row),
+    }]
+  })
+}
+
 export function toFoodEntry(row: Record<string, unknown>): FoodEntry | null {
   const eaten_on = asISODate(row.eaten_on)
   if (!eaten_on || typeof row.id !== 'string' || typeof row.name !== 'string') return null
@@ -64,6 +81,7 @@ export function toFoodEntry(row: Record<string, unknown>): FoodEntry | null {
     name: row.name,
     source: row.source === 'photo' || row.source === 'text' ? row.source : 'manual',
     created_at: String(row.created_at ?? ''),
+    items: toFoodItems(row.items),
   }
 }
 

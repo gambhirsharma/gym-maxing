@@ -9,11 +9,13 @@ android {
 
 dependencies {
     implementation project(':capacitor-community-keep-awake')
+    implementation project(':capacitor-community-speech-recognition')
     implementation project(':capacitor-app')
     implementation project(':capacitor-haptics')
     implementation project(':capacitor-keyboard')
     implementation project(':capacitor-splash-screen')
     implementation project(':capacitor-status-bar')
+    implementation project(':capgo-capacitor-health')
 
 }
 
